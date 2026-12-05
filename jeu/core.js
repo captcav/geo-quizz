@@ -19,23 +19,24 @@ function countryIdOf(id, name){
   return BY_NAME[name];
 }
 
-// Régions jouables. proj : projection de la carte, cadrée sur les points donnés (lon, lat).
-const az = (rotate, points) => ({type:"azimuthal", rotate, points});
+// Régions jouables. proj : carte plate (Mercator) centrée sur la longitude lon et cadrée sur les
+// points donnés (lon, lat). Le centrage évite de couper l'Océanie ou l'Alaska à l'antiméridien.
+const merc = (lon, points) => ({type:"mercator", lon, points});
 const REGIONS = {
   europe:   {label:"Europe", has: c=>c.continents.includes("eu"),
-             proj: az([-14,-53], [[-24,64],[-10,36],[30,35],[42,48],[33,70],[10,71],[-10,52]])},
+             proj: merc(14, [[-24,64],[-10,36],[30,35],[45,39],[42,48],[33,70],[10,71],[-10,52]])},
   eu:       {label:"Union européenne", has: c=>c.eu, projOf:"europe"},
   africa:   {label:"Afrique", has: c=>c.continents.includes("af"),
-             proj: az([-18,-2], [[-17.5,21],[-24,16],[10,37.3],[32,31.5],[51.3,11.8],[55.5,-4.6],[57.5,-20],[20,-34.8]])},
+             proj: merc(18, [[-17.5,21],[-24,16],[10,37.3],[32,31.5],[51.3,11.8],[55.5,-4.6],[57.5,-20],[20,-34.8]])},
   asia:     {label:"Asie", has: c=>c.continents.includes("as"),
-             proj: az([-90,-35], [[26,40],[35,30],[44,13],[60,22],[73,4],[95,6],[125,-9],[145,43],[100,72],[60,55]])},
+             proj: merc(90, [[26,40],[35,30],[44,13],[60,22],[73,4],[95,6],[125,-9],[145,43],[100,72],[60,55]])},
   namerica: {label:"Amérique du Nord", has: c=>c.continents.includes("na"),
-             proj: az([100,-40], [[-168,66],[-40,83],[-20,70],[-52,47],[-60,12],[-80,7],[-118,32],[-125,49]])},
+             proj: merc(-100, [[-168,66],[-40,83],[-20,70],[-52,47],[-60,12],[-80,7],[-118,32],[-125,49]])},
   samerica: {label:"Amérique du Sud", has: c=>c.continents.includes("sa"),
-             proj: az([60,20], [[-81.5,-4],[-78,8],[-60,11],[-50,4],[-34.8,-7],[-57.5,-51.7],[-68,-55.9],[-75,-53]])},
+             proj: merc(-60, [[-81.5,-4],[-78,8],[-60,11],[-50,4],[-34.8,-7],[-57.5,-51.7],[-68,-55.9],[-75,-53]])},
   oceania:  {label:"Océanie", has: c=>c.continents.includes("oc"),
-             proj: az([-160,15], [[113,-22],[153.6,-28],[146,-43.6],[166,-46],[178.5,-37.6],[-172,-13.8],[-175,-21],[173,1.4],[171.4,7.1],[134.5,7.5]])},
-  world:    {label:"Monde", has: () => true, proj: {type:"world"}},
+             proj: merc(160, [[113,-22],[153.6,-28],[146,-43.6],[166,-46],[178.5,-37.6],[-172,-13.8],[-175,-21],[173,1.4],[171.4,7.1],[134.5,7.5]])},
+  world:    {label:"Monde", has: () => true, proj: merc(10, [[-169,-56],[189,83]])},
 };
 const projOf = set => { const R = REGIONS[set] || REGIONS.europe; return R.proj || REGIONS[R.projOf].proj; };
 // en Europe, la Russie et la Turquie sont cadrées sur leur partie européenne

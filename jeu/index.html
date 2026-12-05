@@ -207,8 +207,7 @@ function mainShape(c){
 // projection de la région, cadrée sur la carte
 function makeProjection(W,H){
   const P = projOf(S.set);
-  if(P.type==="world") return d3.geoEqualEarth().fitExtent([[8,8],[W-8,H-8]],{type:"Sphere"});
-  return d3.geoAzimuthalEqualArea().rotate(P.rotate).clipAngle(120)
+  return d3.geoMercator().rotate([-P.lon,0])
     .fitExtent([[16,16],[W-16,H-16]],{type:"MultiPoint",coordinates:P.points});
 }
 

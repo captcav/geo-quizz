@@ -44,8 +44,8 @@ python3 -m http.server 8000
 
 - **Régions :** Europe (47 pays), Union européenne (27), Afrique (55), Asie (49), Amérique
   du Nord avec l'Amérique centrale et les Caraïbes (25), Amérique du Sud (13), Océanie (14)
-  et Monde (201). Chaque région a sa projection (azimutale équivalente centrée sur elle,
-  Equal Earth pour le Monde). La Russie et la Turquie sont en Europe et en Asie.
+  et Monde (201). Chaque région est une carte plate (Mercator) centrée sur elle ;
+  les silhouettes du mode Formes restent dessinées sans déformation (projection centrée sur le pays). La Russie et la Turquie sont en Europe et en Asie.
 - **Pays retenus :** les 193 membres de l'ONU, le Vatican, le Kosovo, la Palestine et Taïwan,
   et cinq grands territoires (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie,
   Malouines), soit 202. Tuvalu, absent des frontières à cette échelle, ne se joue qu'en mode
