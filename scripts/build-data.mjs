@@ -2,7 +2,7 @@
 //   node scripts/build-data.mjs
 // Sources : world-countries (mledoze, ODbL) pour les codes, noms français, régions et superficies ;
 // scripts/data/fr.mjs pour les capitales en français, les noms alternatifs et les corrections ;
-// jeu/countries-50m.json pour savoir si le pays est dessiné sur la carte.
+// jeu/countries.json (frontières, voir build-borders.mjs) pour savoir si le pays est dessiné sur la carte.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ import * as FR from "./data/fr.mjs";
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const countries = require("world-countries/countries.json");
-const world = JSON.parse(fs.readFileSync(path.join(ROOT, "jeu/countries-50m.json"), "utf8"));
+const world = JSON.parse(fs.readFileSync(path.join(ROOT, "jeu/countries.json"), "utf8"));
 const mapIds = new Set(world.objects.countries.geometries.map(g => g.id).filter(Boolean));
 const mapNames = new Set(world.objects.countries.geometries.map(g => g.properties.name));
 

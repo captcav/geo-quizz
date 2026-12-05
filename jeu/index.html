@@ -150,8 +150,7 @@ footer a{color:var(--sky)}
   Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale.
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="lib.js"></script>
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script>
@@ -415,7 +414,7 @@ function skip(){
 
 // ---------- démarrage ----------
 async function load(){
-  const res = await fetch("countries-50m.json");
+  const res = await fetch("countries.json");
   if(!res.ok) throw new Error("HTTP "+res.status);
   const reader = res.body.getReader(); const chunks=[]; let n=0;
   for(;;){ const {done,value} = await reader.read(); if(done) break; chunks.push(value); n+=value.length; $("load").textContent = `Chargement des frontières… ${Math.round(n/1024)} Ko`; }

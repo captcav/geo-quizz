@@ -1,7 +1,8 @@
-// Frontières réelles (countries-50m.json) : chaque pays est sur la carte, silhouettes bien découpées.
+// Frontières de la page (countries.json, allégé depuis countries-50m) : chaque pays est sur la carte, silhouettes bien découpées.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import zlib from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { geoArea, geoBounds, geoCentroid, geoDistance } from "d3-geo";
@@ -10,7 +11,7 @@ import core from "../../jeu/core.js";
 
 const { C, byId, ALIAS, countryIdOf, mainPolygons } = core;
 const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../jeu");
-const world = JSON.parse(fs.readFileSync(path.join(JEU, "countries-50m.json"), "utf8"));
+const world = JSON.parse(fs.readFileSync(path.join(JEU, "countries.json"), "utf8"));
 const feats = topojson.feature(world, world.objects.countries).features;
 const GEO = { area: geoArea, centroid: geoCentroid, distance: geoDistance };
 
@@ -71,6 +72,11 @@ test("l'Indonésie et le Japon gardent leurs îles principales", () => {
   assert.ok(shape("360").kept.length > 20, "Indonésie");
   const [[w], [e]] = bounds("392");
   assert.ok(w < 131 && e > 145, "Japon de Kyushu à Hokkaido");
+});
+
+test("les frontières restent légères : moins de 110 Ko en gzip", () => {
+  const raw = fs.readFileSync(path.join(JEU, "countries.json"));
+  assert.ok(zlib.gzipSync(raw).length < 110 * 1024, `${zlib.gzipSync(raw).length} octets`);
 });
 
 test("le Kosovo est reconnu par son nom", () => {
