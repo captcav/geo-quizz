@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import core from "../../jeu/core.js";
+import core from "../../public/core.js";
 
 const { C, byId, ALIAS, BY_NAME, REGIONS, TINY, names, caps, norm, poolFor, fmtT } = core;
-const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../jeu");
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public");
 
 test("202 pays et territoires, identifiants et codes uniques", () => {
   assert.equal(C.length, 202);
@@ -63,14 +63,14 @@ test("les tables de rattachement ne visent que des pays existants", () => {
 });
 
 test("chaque pays a un drapeau, et chaque drapeau sert", () => {
-  const files = new Set(fs.readdirSync(path.join(JEU, "flags")).filter(f => f.endsWith(".svg")));
+  const files = new Set(fs.readdirSync(path.join(PUBLIC, "flags")).filter(f => f.endsWith(".svg")));
   for (const c of C) assert.ok(files.has(`${c.iso}.svg`), `flags/${c.iso}.svg pour ${c.name}`);
   assert.equal(files.size, C.length);
 });
 
 test("les drapeaux sont des SVG sans script ni ressource externe", () => {
-  for (const f of fs.readdirSync(path.join(JEU, "flags"))) {
-    const svg = fs.readFileSync(path.join(JEU, "flags", f), "utf8");
+  for (const f of fs.readdirSync(path.join(PUBLIC, "flags"))) {
+    const svg = fs.readFileSync(path.join(PUBLIC, "flags", f), "utf8");
     assert.match(svg, /^<svg[\s>]/, f);
     assert.doesNotMatch(svg, /<script|\son\w+=|href=|<image|<foreignObject|url\(|@import/i, f);
   }

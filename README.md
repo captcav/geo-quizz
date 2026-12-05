@@ -6,11 +6,11 @@ Une page web statique en D3.js : pas de serveur ni de dépendance externe, rien 
 ## Contenu
 
 ```
-jeu/      le quiz : 5 modes (Pays, Capitales, Formes, Drapeaux, Localiser)
-scripts/  génération des fichiers de jeu/ marqués « généré » ci-dessous (npm run build)
+public/   le quiz : 5 modes (Pays, Capitales, Formes, Drapeaux, Localiser)
+scripts/  génération des fichiers de public/ marqués « généré » ci-dessous (npm run build)
 ```
 
-Le dossier `jeu/` est autonome :
+Le dossier `public/` est autonome :
 
 - `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
 - `data.js` contient la liste des pays (noms, capitales, continents…). Il est **généré** :
@@ -19,8 +19,8 @@ Le dossier `jeu/` est autonome :
   des silhouettes), sans DOM : il est chargé par la page et par les tests.
 - `countries.json` contient les frontières (TopoJSON). Il est **généré** (voir « Fichiers générés »).
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
-- `jeu/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
-- `jeu/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
+- `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
+- `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
 
 ## Lancer en local
 
@@ -28,7 +28,7 @@ La page charge ses fichiers avec `fetch`, ce qui ne fonctionne pas en `file://`.
 Il faut donc passer par un petit serveur :
 
 ```bash
-cd jeu
+cd public
 python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
 ```
@@ -100,7 +100,7 @@ par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, le nord de Chy
 `npm run build` (après `npm install`) régénère les trois fichiers ci-dessous. Ils sont commités :
 la page se publie telle quelle, sans étape de build.
 
-### Frontières : `jeu/countries.json`
+### Frontières : `public/countries.json`
 
 `node scripts/build-borders.mjs` part de `countries-50m.json` de world-atlas (Natural Earth),
 retire ce que le jeu n'utilise pas (l'objet `land`, l'Antarctique, les propriétés autres que le
@@ -112,14 +112,14 @@ triangle qu'il forme est petit à la fois dans l'absolu (`--weight`) et par rapp
 moyens gardent leur forme, ce qui compte pour le mode Formes où chaque pays s'affiche en grand.
 Un test limite le fichier à 110 Ko en gzip.
 
-### Bibliothèques : `jeu/lib.js`
+### Bibliothèques : `public/lib.js`
 
 `node scripts/build-lib.mjs` assemble avec esbuild les seuls modules de D3 utilisés (géographie,
 sélection, zoom et transitions) et `feature` de topojson-client : 29 Ko en gzip, contre 80 Ko
 pour D3 entier et topojson-client depuis un CDN. Pour utiliser une nouvelle fonction de D3, il
 faut l'ajouter à la liste du script ; le test `test/unit/lib.test.mjs` signale un oubli.
 
-### Liste des pays : `jeu/data.js`
+### Liste des pays : `public/data.js`
 
 `node scripts/build-data.mjs` génère la liste à partir de :
 
@@ -128,7 +128,7 @@ faut l'ajouter à la liste du script ; le test `test/unit/lib.test.mjs` signale 
 - `scripts/data/fr.mjs`, saisi à la main : capitales en français et leurs variantes acceptées,
   noms alternatifs, noms corrigés, pays hors ONU retenus, UE, statuts (territoire,
   reconnaissance partielle) ;
-- `jeu/countries.json` : le pays est-il dessiné sur la carte ?
+- `public/countries.json` : le pays est-il dessiné sur la carte ?
 
 Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale, modifier
 `scripts/data/fr.mjs` puis relancer le script.
@@ -150,7 +150,7 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
   après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
   sur téléphone.
 
-Les tests e2e servent `jeu/` sur `localhost:4173`. La page ne charge plus rien depuis un CDN,
+Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge plus rien depuis un CDN,
 sauf la police (Google Fonts). La page expose `window.__geoQuiz` (lecture seule : état de la partie
 et pays à deviner) pour que les tests sachent quoi répondre.
 
@@ -159,14 +159,14 @@ et pays à deviner) pour que les tests sachent quoi répondre.
 **GitHub Pages** : https://captcav.github.io/geo-quizz/
 
 À chaque push sur `main`, le workflow `.github/workflows/pages.yml` lance les tests unitaires
-et de bout en bout, puis publie le dossier `jeu/` s'ils passent. Si un test échoue, rien
+et de bout en bout, puis publie le dossier `public/` s'ils passent. Si un test échoue, rien
 n'est publié et la version en ligne reste la précédente. Au moment de publier, les scripts et
 les frontières sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le navigateur garde les
 fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
 ancien script. Les pull requests sont testées mais
 pas publiées.
 
-**Artifact Claude** : le dossier `jeu/` y est aussi publié tel quel, JSON et drapeaux compris,
+**Artifact Claude** : le dossier `public/` y est aussi publié tel quel, JSON et drapeaux compris,
 parce que la page ne peut charger que ses propres fichiers et quelques CDN. Il sert à essayer
 une version avant de la pousser sur `main` : https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
 
@@ -175,15 +175,15 @@ une version avant de la pousser sur `main` : https://claude.ai/artifact/Ajy4acPX
 Le code du projet est sous licence MIT (voir `LICENSE`). Les données et bibliothèques
 tierces gardent leur propre licence.
 
-Les textes des licences des fichiers redistribués sont dans `jeu/licenses/`, publiés avec la page.
+Les textes des licences des fichiers redistribués sont dans `public/licenses/`, publiés avec la page.
 
 - Frontières : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
   [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC), simplifiées par le projet.
-- Liste des pays (`jeu/data.js`) : dérivée de
+- Liste des pays (`public/data.js`) : dérivée de
   [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
   [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi
   sous ODbL. Capitales et noms alternatifs ajoutés par le projet.
 - Drapeaux : [country-flag-icons 1.5.13](https://gitlab.com/catamphetamine/country-flag-icons)
   (MIT). Les emblèmes y sont simplifiés.
-- Bibliothèques, embarquées dans `jeu/lib.js` : modules de [D3.js](https://d3js.org/) (ISC) et
+- Bibliothèques, embarquées dans `public/lib.js` : modules de [D3.js](https://d3js.org/) (ISC) et
   [topojson-client 3.1.0](https://github.com/topojson/topojson-client) (ISC).

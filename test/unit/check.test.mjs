@@ -1,7 +1,7 @@
 // Vérification des réponses : normalisation, tolérance aux fautes, messages ciblés.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import core from "../../jeu/core.js";
+import core from "../../public/core.js";
 
 const { C, byId, norm, lev, check } = core;
 const FR = byId.get("250"), PL = byId.get("616"), UA = byId.get("804"), MT = byId.get("470");

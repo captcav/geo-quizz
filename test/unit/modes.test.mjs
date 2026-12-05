@@ -1,7 +1,7 @@
 // La table des modes : chaque mode est complet et cohérent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import core from "../../jeu/core.js";
+import core from "../../public/core.js";
 
 const { C, byId, MODES, check, otherOf, poolFor } = core;
 const FR = byId.get("250"), DE = byId.get("276");

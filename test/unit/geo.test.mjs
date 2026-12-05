@@ -7,11 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { geoArea, geoBounds, geoCentroid, geoDistance } from "d3-geo";
 import * as topojson from "topojson-client";
-import core from "../../jeu/core.js";
+import core from "../../public/core.js";
 
 const { C, byId, ALIAS, countryIdOf, mainPolygons } = core;
-const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../jeu");
-const world = JSON.parse(fs.readFileSync(path.join(JEU, "countries.json"), "utf8"));
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public");
+const world = JSON.parse(fs.readFileSync(path.join(PUBLIC, "countries.json"), "utf8"));
 const feats = topojson.feature(world, world.objects.countries).features;
 const GEO = { area: geoArea, centroid: geoCentroid, distance: geoDistance };
 
@@ -75,7 +75,7 @@ test("l'Indonésie et le Japon gardent leurs îles principales", () => {
 });
 
 test("les frontières restent légères : moins de 110 Ko en gzip", () => {
-  const raw = fs.readFileSync(path.join(JEU, "countries.json"));
+  const raw = fs.readFileSync(path.join(PUBLIC, "countries.json"));
   assert.ok(zlib.gzipSync(raw).length < 110 * 1024, `${zlib.gzipSync(raw).length} octets`);
 });
 

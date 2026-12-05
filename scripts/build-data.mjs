@@ -1,8 +1,8 @@
-// Génère jeu/data.js : la liste des pays du quiz.
+// Génère public/data.js : la liste des pays du quiz.
 //   node scripts/build-data.mjs
 // Sources : world-countries (mledoze, ODbL) pour les codes, noms français, régions et superficies ;
 // scripts/data/fr.mjs pour les capitales en français, les noms alternatifs et les corrections ;
-// jeu/countries.json (frontières, voir build-borders.mjs) pour savoir si le pays est dessiné sur la carte.
+// public/countries.json (frontières, voir build-borders.mjs) pour savoir si le pays est dessiné sur la carte.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ import * as FR from "./data/fr.mjs";
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const countries = require("world-countries/countries.json");
-const world = JSON.parse(fs.readFileSync(path.join(ROOT, "jeu/countries.json"), "utf8"));
+const world = JSON.parse(fs.readFileSync(path.join(ROOT, "public/countries.json"), "utf8"));
 const mapIds = new Set(world.objects.countries.geometries.map(g => g.id).filter(Boolean));
 const mapNames = new Set(world.objects.countries.geometries.map(g => g.properties.name));
 
@@ -56,9 +56,9 @@ ${body}
 if(typeof module==="object" && module.exports) module.exports = DATA; else root.GeoQuizData = DATA;
 })(typeof globalThis!=="undefined" ? globalThis : this);
 `;
-fs.writeFileSync(path.join(ROOT, "jeu/data.js"), out);
+fs.writeFileSync(path.join(ROOT, "public/data.js"), out);
 const by = k => rows.filter(r => r.continents.includes(k)).length;
-console.log(`jeu/data.js : ${rows.length} pays — Europe ${by("eu")}, Afrique ${by("af")}, Asie ${by("as")}, ` +
+console.log(`public/data.js : ${rows.length} pays — Europe ${by("eu")}, Afrique ${by("af")}, Asie ${by("as")}, ` +
   `Amérique du Nord ${by("na")}, Amérique du Sud ${by("sa")}, Océanie ${by("oc")} ; ` +
   `hors carte : ${rows.filter(r => !r.onMap).map(r => r.name).join(", ")} ; ` +
   `très petits : ${rows.filter(r => r.tiny).map(r => r.name).join(", ")}`);

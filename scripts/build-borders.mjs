@@ -1,4 +1,4 @@
-// Génère jeu/countries.json : les frontières allégées pour la page.
+// Génère public/countries.json : les frontières allégées pour la page.
 //   node scripts/build-borders.mjs     (réglages : --weight 2e-6 --rel 5e-4 --q 2e4 --out fichier)
 // Source : world-atlas countries-50m.json (Natural Earth). On retire l'objet « land » et
 // l'Antarctique, inutiles au jeu, on simplifie les tracés (Visvalingam sur la sphère), puis on
@@ -21,7 +21,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number
 export const WEIGHT = arg("--weight", 2e-6);   // aire minimale d'un sommet gardé, en stéradians
 export const REL = arg("--rel", 5e-4);         // part de l'aire d'un contour tolérée par sommet
 export const Q = arg("--q", 2e4);              // grille de quantification
-const out = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(ROOT, "jeu/countries.json");
+const out = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : path.join(ROOT, "public/countries.json");
 
 const src = JSON.parse(fs.readFileSync(require.resolve("world-atlas/countries-50m.json"), "utf8"));
 delete src.objects.land;

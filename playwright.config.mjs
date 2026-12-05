@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Tests de bout en bout : sert jeu/ en local et joue dans le Chrome installé (pas de téléchargement).
+// Tests de bout en bout : sert public/ en local et joue dans le Chrome installé (pas de téléchargement).
 // En intégration continue (CI), Chromium de Playwright, installé par le workflow.
 // La page charge D3 et topojson-client depuis jsDelivr : une connexion réseau est nécessaire.
 export default defineConfig({
@@ -17,7 +17,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 860 },
   },
   webServer: {
-    command: "python3 -m http.server 4173 -d jeu",
+    command: "python3 -m http.server 4173 -d public",
     url: "http://localhost:4173",
     reuseExistingServer: true,
   },
