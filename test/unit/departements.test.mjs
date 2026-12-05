@@ -17,7 +17,7 @@ test("101 départements : 96 de métropole (dont 2A et 2B) et 5 d'outre-mer", ()
   assert.equal(new Set(D.map(d => d.code)).size, 101);
   assert.ok(dep("2A") && dep("2B") && !dep("20"));
   assert.deepEqual(D.filter(d => d.code.length === 3).map(d => d.code), ["971", "972", "973", "974", "976"]);
-  assert.deepEqual(INSETS, ["D971", "D972", "D973", "D974", "D976"]);
+  assert.deepEqual(INSETS.dep, ["D971", "D972", "D973", "D974", "D976"]);
   for (const d of D) assert.ok(d.name && d.cap, d.code);
 });
 

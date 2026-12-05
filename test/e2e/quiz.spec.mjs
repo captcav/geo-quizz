@@ -264,7 +264,7 @@ test("le menu Région liste les continents avec leur nombre de pays", async ({ p
   await open(page);
   const opts = await page.locator("#region option").allTextContents();
   expect(opts).toEqual(["Europe (47)", "Union européenne (27)", "Afrique (55)", "Asie (49)",
-    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)"]);
+    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)", "États-Unis (États) (56)"]);
 });
 
 test("une ancienne sauvegarde « Toute l'Europe » reprend en Europe", async ({ page }) => {
@@ -420,4 +420,77 @@ test("une partie de départements reprend après un rechargement", async ({ page
   await expect(page.locator("#kind-dnom")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#prompt")).toHaveText("Département 2 sur 3");
   expect((await current(page)).name).toBe("Rhône");
+});
+
+test("passer aux États-Unis : modes des États, 56 entités, français ou anglais", async ({ page }) => {
+  const errors = await open(page);
+  await page.click("#kind-cap");
+  await page.selectOption("#region", "usa");
+  await expect(page.locator("#kinds button")).toHaveText(["Nom", "Capitales", "Formes", "Localiser"]);
+  await expect(page.locator("#kind-ucap")).toHaveAttribute("aria-pressed", "true");
+  await page.click("#kind-unom");
+  await expect(page.locator("#s-left")).toHaveText("56");
+  await expect(page.locator("path.target").first()).toBeAttached();
+  expect(await targetIsOnTop(page)).toBe(true);
+  const s = await current(page);
+  await answer(page, s.alt[0] || s.name);
+  await expect(page.locator("#s-found")).toHaveText("1");
+  expect(errors).toEqual([]);
+});
+
+test("États-Unis, mode Capitales : messages ciblés et variantes acceptées", async ({ page }) => {
+  await seed(page, { set: "usa", kind: "ucap", order: ["U48", "U22", "U72"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Texas");
+  await answer(page, "Texas");
+  await expect(page.locator("#fb")).toHaveText("C'est un nom d'État : on cherche sa capitale. Réessayez.");
+  await answer(page, "Austin");
+  await expect(page.locator("#fb")).toHaveText("Oui, la capitale de Texas est Austin !");
+  await answer(page, "Baton Rouge");
+  await expect(page.locator("#prompt")).toHaveText("Porto Rico (territoire)");
+  await expect(page.locator("#s-found")).toHaveText("2");
+});
+
+test("États-Unis, mode Localiser : l'Alaska et Guam se cliquent dans leurs encarts, sans zoom", async ({ page }) => {
+  await seed(page, { set: "usa", kind: "uwhere", order: ["U06", "U02", "U66", "U48"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Californie");
+  const nevada = await pointOn(page, "U32");
+  await page.mouse.click(nevada.x, nevada.y);
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Nevada. Réessayez.");
+  const cal = await pointOn(page, "U06");
+  await page.mouse.click(cal.x, cal.y);
+  await expect(page.locator("#prompt")).toHaveText("Alaska");
+  await page.click("#hint");
+  await page.waitForTimeout(900);
+  expect(await zoomScale(page)).toBe(1);
+  const ak = await pointOn(page, "U02");
+  await page.mouse.click(ak.x, ak.y);
+  await expect(page.locator("#prompt")).toHaveText("Guam (territoire)");
+  const guam = await pointOn(page, "U66");
+  await page.mouse.click(guam.x, guam.y);
+  await expect(page.locator("#s-found")).toHaveText("3");
+});
+
+test("États-Unis, mode Localiser : un encart minuscule (Mariannes du Nord) se clique en entier", async ({ page }) => {
+  await seed(page, { set: "usa", kind: "uwhere", order: ["U69", "U60"] });
+  await open(page);
+  const rects = page.locator("rect.inset");
+  await expect(rects).toHaveCount(7);
+  await rects.nth(6).click({ position: { x: 4, y: 4 } });   // Samoa : mauvaise réponse
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Samoa américaines. Réessayez.");
+  await rects.nth(5).click({ position: { x: 4, y: 4 } });
+  await expect(page.locator("#prompt")).toHaveText("Samoa américaines (territoire)");
+});
+
+test("États-Unis : la forme du Texas, puis retour en France avec le mode Formes", async ({ page }) => {
+  await seed(page, { set: "usa", kind: "ushape", order: ["U48", "U06"] });
+  await open(page);
+  const box = await page.locator("#shape path.sil").boundingBox();
+  expect(box.width).toBeGreaterThan(150);
+  await answer(page, "Texas");
+  await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 2");
+  await page.selectOption("#region", "france");
+  await expect(page.locator("#kind-dshape")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#s-left")).toHaveText("101");
 });

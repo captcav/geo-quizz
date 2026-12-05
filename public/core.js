@@ -1,7 +1,7 @@
 // geo-quizz : régions, modes de jeu et logique pure du quiz, sans DOM ni D3.
 // Chargé par index.html (window.GeoQuiz, après data.js) et par les tests Node (require).
-// Deux jeux de données : les pays ("pays") et les départements français ("dep"). Une région
-// désigne l'un des deux, et chaque mode de jeu appartient à l'un des deux.
+// Trois jeux de données : les pays ("pays"), les départements français ("dep") et les États des
+// États-Unis ("us"). Une région désigne l'un d'eux, et chaque mode de jeu appartient à l'un d'eux.
 (function(root){
 "use strict";
 const DATA = (typeof module==="object" && module.exports) ? require("./data.js") : root.GeoQuizData;
@@ -10,8 +10,24 @@ const DATA = (typeof module==="object" && module.exports) ? require("./data.js")
 const C = DATA.countries.map(c=>({...c, ds:"pays"}));
 // Les départements : id "D" + code officiel (D01, D2A, D971), la préfecture tient lieu de capitale.
 const D = DATA.departements.map(d=>({...d, id:"D"+d.code, ds:"dep", onMap:true, tiny:false}));
-const ITEMS = {pays: C, dep: D};
-const byId = new Map([...C,...D].map(c=>[c.id,c]));
+// Les États des États-Unis : id "U" + code FIPS (U06 Californie), avec D.C. et 5 territoires.
+const U = DATA.usStates.map(s=>({...s, id:"U"+s.code, ds:"us", onMap:true, tiny:false}));
+const ITEMS = {pays: C, dep: D, us: U};
+const byId = new Map([...C,...D,...U].map(c=>[c.id,c]));
+// Les fichiers de frontières et l'outre-mer de chaque jeu de données. prefix : ajouté à l'id du
+// tracé pour retrouver l'élément. insets : encarts dessinés à côté de la carte principale, sur le
+// côté side ; chaque encart réunit un ou plusieurs éléments et prend une place proportionnelle à w.
+const DATASETS = {
+  pays: {file:"countries.json", object:"countries", grat:10},
+  dep:  {file:"departements.json", object:"departements", prefix:"D", grat:2,
+         side:"left", insets:[["971"],["972"],["973"],["974"],["976"]].map(ids=>({ids, w:1}))},
+  us:   {file:"us-states.json", object:"states", prefix:"U", grat:5,
+         side:"bottom", insets:[["02",1.8],["15",1.3],["72",1],["78",.6],["66",.6],["69",.6],["60",.6]].map(([id,w])=>({ids:[id], w}))},
+};
+for(const k in DATASETS){ const X = DATASETS[k]; for(const b of X.insets||[]) b.ids = b.ids.map(code=>X.prefix+code); }
+// éléments dessinés en encart, par jeu de données
+const INSETS = Object.fromEntries(Object.entries(DATASETS).map(([k,X])=>[k,(X.insets||[]).flatMap(b=>b.ids)]));
+const isInset = id => Object.values(INSETS).some(l=>l.includes(id));
 
 // territoires dessinés avec la couleur de leur pays (Jersey, Guernesey, île de Man, Gibraltar, Åland, Féroé)
 const ALIAS = {"831":"826","832":"826","833":"826","292":"826","248":"246","234":"208"};
@@ -45,12 +61,12 @@ const REGIONS = {
   world:    {label:"Monde", has: () => true, proj: merc(10, [[-169,-56],[189,83]])},
   france:   {label:"France (départements)", ds:"dep", has: () => true,
              proj: merc(2.5, [[-4.8,48.4],[2.5,51.1],[8.2,49],[7.6,43.7],[9.6,41.4],[3.1,42.4],[-1.8,43.4]])},
+  usa:      {label:"États-Unis (États)", ds:"us", has: () => true,
+             proj: merc(-96, [[-124.7,48.4],[-95,49.4],[-67,44.8],[-80,25],[-97.4,25.9],[-117,32.5]])},
 };
 const regionOf = set => REGIONS[set] || REGIONS.europe;
 const dsOf = set => regionOf(set).ds || "pays";
 const projOf = set => { const R = regionOf(set); return R.proj || REGIONS[R.projOf].proj; };
-// départements d'outre-mer, dessinés en encarts à côté de la métropole
-const INSETS = ["971","972","973","974","976"].map(code=>"D"+code);
 // en Europe, la Russie et la Turquie sont cadrées sur leur partie européenne
 const EUROPE_CROP = {"643":[[27,41],[60,70]],"792":[[26,36],[44,42]]};
 const cropFor = (set,id) => (set==="europe" || set==="eu") ? EUROPE_CROP[id] : undefined;
@@ -66,6 +82,8 @@ const depNames = table(D, d=>[d.name,...d.alt]);
 const depNums = table(D, codes);
 const depAny = new Map([...depNames,...depNums]);   // mode Nom : le nom ou le numéro
 const prefs = table(D, d=>[d.cap,...d.capAlt]);
+const usNames = table(U, s=>[s.name,...s.alt]);
+const usCaps = table(U, s=>[s.cap,...s.capAlt]);
 function lev(a,b){
   const d = Array.from({length:a.length+1},(_,i)=>[i]);
   for(let j=1;j<=b.length;j++) d[0][j]=j;
@@ -75,7 +93,9 @@ function lev(a,b){
 }
 
 // Les modes de jeu. Tout ce qui distingue un mode est ici ; le reste du code ne teste jamais le mode.
-//   ds         jeu de données du mode ("pays" ou "dep") ; pair : le mode équivalent dans l'autre
+//   ds         jeu de données du mode ("pays", "dep" ou "us")
+//   role       ce que demande le mode (name, cap, shape, where, flag, num) : en changeant de région,
+//              on garde le mode de même rôle, sinon le premier
 //   view       ce que montre le cadre : "map" (pays en rose), "shape" (silhouette), "flag" (drapeau)
 //   keep(c)    le pays peut-il être joué dans ce mode ?
 //   answers    réponses acceptées pour un pays ; lookup : table où reconnaître une autre réponse exacte
@@ -108,11 +128,11 @@ const askCountry = {
   missed: c => c.name,
 };
 const MODES = {
-  pays: { ...askCountry, label: "Pays", pair: "dnom",
+  pays: { ...askCountry, label: "Pays", role: "name",
     title: "Quel est ce pays ?",
     lead: "Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Pays ${i} sur ${n}` },
-  cap: { ...askCountry, label: "Capitales", pair: "dpref",
+  cap: { ...askCountry, label: "Capitales", role: "cap",
     title: "Quelle est cette capitale ?",
     lead: "Un pays s'allume en rose : tapez le nom de sa capitale en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     placeholder: "Nom de la capitale",
@@ -127,15 +147,15 @@ const MODES = {
     hints: [c => `elle commence par « ${c.cap.slice(0,1)} »`, c => `elle commence par « ${c.cap.slice(0,3)} »`],
     foundLabel: "capitales trouvées",
     missed: c => `${c.cap} (${c.name})` },
-  shape: { ...askCountry, label: "Formes", pair: "dshape", view: "shape", keep: visible,
+  shape: { ...askCountry, label: "Formes", role: "shape", view: "shape", keep: visible,
     title: "À qui est cette forme ?",
     lead: "La forme d'un pays s'affiche seule, sans ses voisins : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Forme ${i} sur ${n}` },
-  flag: { ...askCountry, label: "Drapeaux", pair: "dnom", view: "flag", keep: () => true,
+  flag: { ...askCountry, label: "Drapeaux", role: "flag", view: "flag", keep: () => true,
     title: "À qui est ce drapeau ?",
     lead: "Un drapeau s'affiche : tapez le nom du pays en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Drapeau ${i} sur ${n}` },
-  where: { ...askCountry, label: "Localiser", pair: "dwhere", input: "click", keep: visible,
+  where: { ...askCountry, label: "Localiser", role: "where", input: "click", keep: visible,
     showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
     title: "Où est ce pays ?",
     lead: "Un nom de pays s'affiche : cliquez sur ce pays sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
@@ -165,11 +185,11 @@ const askDep = {
   missed: d => `${d.name} (${d.code})`,
 };
 const DEP_MODES = {
-  dnom: { ...askDep, label: "Nom", pair: "pays",
+  dnom: { ...askDep, label: "Nom", role: "name",
     title: "Quel est ce département ?",
     lead: "Un département s'allume en rose : tapez son nom ou son numéro. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (d,i,n) => `Département ${i} sur ${n}` },
-  dnum: { ...askDep, label: "Numéro", pair: "pays",
+  dnum: { ...askDep, label: "Numéro", role: "num",
     title: "Quel est son numéro ?",
     lead: "Un département s'allume en rose avec son nom : tapez son numéro. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     placeholder: "Numéro du département",
@@ -189,7 +209,7 @@ const DEP_MODES = {
     ],
     foundLabel: "numéros trouvés",
     missed: d => `${d.code} (${d.name})` },
-  dpref: { ...askDep, label: "Préfectures", pair: "cap",
+  dpref: { ...askDep, label: "Préfectures", role: "cap",
     title: "Quelle est cette préfecture ?",
     lead: "Un département s'allume en rose avec son nom : tapez sa préfecture. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     placeholder: "Nom de la préfecture",
@@ -204,11 +224,11 @@ const DEP_MODES = {
     hints: [d => `elle commence par « ${d.cap.slice(0,1)} »`, d => `elle commence par « ${d.cap.slice(0,3)} »`],
     foundLabel: "préfectures trouvées",
     missed: d => `${d.cap} (${d.name})` },
-  dshape: { ...askDep, label: "Formes", pair: "shape", view: "shape",
+  dshape: { ...askDep, label: "Formes", role: "shape", view: "shape",
     title: "À qui est cette forme ?",
     lead: "La forme d'un département s'affiche seule, sans ses voisins : tapez son nom ou son numéro. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (d,i,n) => `Forme ${i} sur ${n}` },
-  dwhere: { ...askDep, label: "Localiser", pair: "where", input: "click",
+  dwhere: { ...askDep, label: "Localiser", role: "where", input: "click",
     showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
     title: "Où est ce département ?",
     lead: "Un nom de département s'affiche : cliquez sur ce département sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
@@ -218,18 +238,73 @@ const DEP_MODES = {
     other: o => `Non, ça c'est ${o.name} (${o.code}).`,
     hints: [() => "la carte se rapproche de sa région", () => "il clignote en rose sur la carte"] },
 };
-const ALL_MODES = {...MODES, ...DEP_MODES};
-const LOOKUP = { names, caps, depNames, depNums, depAny, prefs };
+// Les États des États-Unis : noms en français, l'anglais est accepté. Les territoires sont signalés.
+const terr = s => s.status ? ` (${s.status})` : "";
+const askState = {
+  ds: "us", view: "map", keep: () => true, input: "text",
+  showTarget: () => true, zoomToTarget: () => true, minZoom: 1,
+  placeholder: "Nom de l'État",
+  answers: s => [s.name, ...s.alt], lookup: "usNames", wrongType: null, wrongTable: "usNames",
+  sub: () => null,
+  ok: s => `Oui, c'est ${s.name}${terr(s)}`,
+  other: o => `Non, ce n'est pas ${o.name}.`,
+  empty: "Tapez un nom d'État.",
+  reveal: s => s.name + terr(s),
+  hints: [
+    s => capGivesName(s) ? `son nom commence par « ${s.name.slice(0,1)} »` : `sa capitale est ${s.cap}`,
+    s => capGivesName(s) ? `son nom commence par « ${s.name.slice(0,3)} »` : `sa capitale est ${s.cap}, son nom commence par « ${s.name.slice(0,2)} »`,
+  ],
+  foundLabel: "États trouvés",
+  missed: s => s.name,
+};
+const US_MODES = {
+  unom: { ...askState, label: "Nom", role: "name",
+    title: "Quel est cet État ?",
+    lead: "Un État s'allume en rose : tapez son nom, en français ou en anglais. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (s,i,n) => `État ${i} sur ${n}` },
+  ucap: { ...askState, label: "Capitales", role: "cap",
+    title: "Quelle est cette capitale ?",
+    lead: "Un État s'allume en rose avec son nom : tapez le nom de sa capitale. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    placeholder: "Nom de la capitale",
+    answers: s => [s.cap, ...s.capAlt], lookup: "usCaps",
+    wrongType: "C'est un nom d'État : on cherche sa capitale.",
+    prompt: s => s.name + terr(s),
+    sub: (s,i,n) => `Quelle est sa capitale ? (${i} sur ${n})`,
+    ok: s => `Oui, la capitale de ${s.name} est ${s.cap}`,
+    other: o => `Non, ${o.cap} est la capitale de ${o.name}.`,
+    empty: "Tapez un nom de capitale.",
+    reveal: s => s.cap,
+    hints: [s => `elle commence par « ${s.cap.slice(0,1)} »`, s => `elle commence par « ${s.cap.slice(0,3)} »`],
+    foundLabel: "capitales trouvées",
+    missed: s => `${s.cap} (${s.name})` },
+  ushape: { ...askState, label: "Formes", role: "shape", view: "shape",
+    title: "À qui est cette forme ?",
+    lead: "La forme d'un État s'affiche seule, sans ses voisins : tapez son nom, en français ou en anglais. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (s,i,n) => `Forme ${i} sur ${n}` },
+  uwhere: { ...askState, label: "Localiser", role: "where", input: "click",
+    showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
+    title: "Où est cet État ?",
+    lead: "Un nom d'État s'affiche : cliquez sur cet État sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: s => s.name + terr(s),
+    sub: (s,i,n) => `Cliquez sur cet État sur la carte (${i} sur ${n})`,
+    ok: s => `Oui, c'est bien ${s.name}`,
+    other: o => `Non, ça c'est ${o.name}.`,
+    hints: [() => "la carte se rapproche de sa région", () => "il clignote en rose sur la carte"] },
+};
+const MODES_OF = {pays: MODES, dep: DEP_MODES, us: US_MODES};
+const ALL_MODES = {...MODES, ...DEP_MODES, ...US_MODES};
+const LOOKUP = { names, caps, depNames, depNums, depAny, prefs, usNames, usCaps };
 const modeOf = kind => ALL_MODES[kind] || MODES.pays;
 // les modes proposés dans une région, et le mode à garder quand on change de région
-const modesOf = set => dsOf(set)==="dep" ? DEP_MODES : MODES;
+const modesOf = set => MODES_OF[dsOf(set)];
 const kindFor = (set, kind) => {
   const M = modeOf(kind), ds = dsOf(set);
   if(M.ds===ds) return kind;
-  return M.pair && modeOf(M.pair).ds===ds ? M.pair : Object.keys(modesOf(set))[0];
+  const modes = modesOf(set);
+  return Object.keys(modes).find(k=>modes[k].role===M.role) || Object.keys(modes)[0];
 };
 // texte du survol d'un élément déjà trouvé
-const tipOf = c => c.ds==="dep" ? `${c.code} ${c.name} · ${c.cap}` : `${c.name} · ${c.cap}`;
+const tipOf = c => c.ds==="dep" ? `${c.code} ${c.name} · ${c.cap}` : `${c.name}${c.ds==="us"?terr(c):""} · ${c.cap}`;
 
 // Résultat : "empty", "ok", "typo" (acceptée avec une faute), "other" (réponse exacte d'un autre pays),
 // "country" (nom de pays alors que le mode attend autre chose), "bad".
@@ -261,12 +336,14 @@ const poolFor = (set,kind) => { const R = regionOf(set), M = modeOf(kindFor(set,
 // et les autres s'ils sont assez proches de lui (îles côtières). Retire l'outre-mer, les Açores,
 // les Canaries, Hawaï, les Galápagos… La Russie garde Kaliningrad : la distance tolérée grandit
 // avec la taille du pays. geo : {area, centroid, distance} de d3-geo. id : pays, pour OUTLYING.
-// Exceptions que la règle ne voit pas : la Norvège est si allongée que le Svalbard passe le seuil.
+// Exceptions que la règle ne voit pas : la Norvège est si allongée que le Svalbard passe le seuil ;
+// l'Alaska, cadré sans le chapelet des Aléoutiennes, garde une forme lisible.
 // Kiribati : sa plus grande île (Kiritimati) est dans les îles de la Ligne, à 3 000 km de la
 // capitale ; on garde les îles Gilbert (Tarawa) et on écarte les îles Phoenix et de la Ligne.
 const OUTLYING = {
   "578": ([lon,lat]) => lat > 70.5 || lon < 0,   // Norvège : Svalbard, Jan Mayen
   "296": ([lon]) => lon < 0,                     // Kiribati : îles Phoenix et de la Ligne
+  "U02": ([lon]) => lon > 0 || lon < -170,       // Alaska : les Aléoutiennes de l'ouest
 };
 function mainPolygons(polys, geo, id){
   const poly = p => ({type:"Polygon",coordinates:p});
@@ -283,6 +360,6 @@ function mainPolygons(polys, geo, id){
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
 const TINY = C.filter(c=>c.tiny).map(c=>c.id);
-const api = {C,D,byId,ALIAS,BY_NAME,REGIONS,MODES,DEP_MODES,ALL_MODES,INSETS,TINY,names,caps,depNames,depNums,prefs,norm,lev,check,otherOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT};
+const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);

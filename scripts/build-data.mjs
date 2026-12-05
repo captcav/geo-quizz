@@ -3,13 +3,15 @@
 // Sources : world-countries (mledoze, ODbL) pour les codes, noms français, régions et superficies ;
 // scripts/data/fr.mjs pour les capitales en français, les noms alternatifs et les corrections ;
 // public/countries.json (frontières, voir build-borders.mjs) pour savoir si le pays est dessiné sur la carte ;
-// scripts/data/departements.mjs pour les départements (nom, préfecture, variantes).
+// scripts/data/departements.mjs pour les départements (nom, préfecture, variantes) ;
+// scripts/data/us-states.mjs pour les États-Unis (États, district fédéral, territoires).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import * as FR from "./data/fr.mjs";
 import { DEPARTEMENTS } from "./data/departements.mjs";
+import { US_STATES, US_TERRITORIES } from "./data/us-states.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,6 +49,8 @@ if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 
 rows.sort((a, b) => a.name.localeCompare(b.name, "fr"));
 const deps = DEPARTEMENTS.map(([code, name, cap, alt = [], capAlt = []]) => ({ code, name, alt, cap, capAlt }));
+const us = US_STATES.map(([code, name, cap, alt = [], capAlt = []]) => ({ code, name, alt, cap, capAlt,
+  ...(US_TERRITORIES.includes(code) ? { status: "territoire" } : {}) }));
 const list = rs => rs.map(r => "  " + JSON.stringify(r)).join(",\n");
 const out = `// Fichier généré par scripts/build-data.mjs : ne pas modifier à la main.
 // Données dérivées de world-countries (https://github.com/mledoze/countries), sous licence ODbL :
@@ -57,6 +61,8 @@ const DATA = {countries: [
 ${list(rows)}
 ], departements: [
 ${list(deps)}
+], usStates: [
+${list(us)}
 ]};
 if(typeof module==="object" && module.exports) module.exports = DATA; else root.GeoQuizData = DATA;
 })(typeof globalThis!=="undefined" ? globalThis : this);
@@ -66,4 +72,4 @@ const by = k => rows.filter(r => r.continents.includes(k)).length;
 console.log(`public/data.js : ${rows.length} pays — Europe ${by("eu")}, Afrique ${by("af")}, Asie ${by("as")}, ` +
   `Amérique du Nord ${by("na")}, Amérique du Sud ${by("sa")}, Océanie ${by("oc")} ; ` +
   `hors carte : ${rows.filter(r => !r.onMap).map(r => r.name).join(", ")} ; ` +
-  `très petits : ${rows.filter(r => r.tiny).map(r => r.name).join(", ")} ; ${deps.length} départements`);
+  `très petits : ${rows.filter(r => r.tiny).map(r => r.name).join(", ")} ; ${deps.length} départements ; ${us.length} États et territoires des États-Unis`);

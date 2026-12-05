@@ -4,7 +4,7 @@
   "license": "MIT",
   "description": "Quiz de géographie sur les pays d'Europe (D3.js)",
   "scripts": {
-    "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs",
+    "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-us.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs",
     "serve": "python3 -m http.server 4173 -d public",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"test/unit/*.test.mjs\"",
@@ -21,6 +21,7 @@
     "topojson-client": "3.1.0",
     "topojson-server": "3.0.1",
     "topojson-simplify": "3.0.3",
+    "us-atlas": "3.0.1",
     "world-atlas": "2.0.2",
     "world-countries": "5.1.0"
   }

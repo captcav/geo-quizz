@@ -53,12 +53,14 @@ jobs:
       - uses: actions/configure-pages@v5
       # Pages fait garder les fichiers 10 min par le navigateur : sans numéro de version, une
       # nouvelle index.html peut tourner avec l'ancien core.js resté en cache. On suffixe donc
-      # les scripts et les deux fichiers de frontières par le commit, et on échoue si le marquage n'a pas été trouvé.
+      # les scripts (dans index.html) et les fichiers de frontières (dans DATASETS de core.js) par le
+      # commit, et on échoue si un marquage n'a pas été trouvé.
       - name: Numéroter les scripts par version
         run: |
           sed -i -E 's#src="(lib|data|core)\.js"#src="\1.js?v=${{ github.sha }}"#' public/index.html
-          sed -i -E 's#"(countries|departements)\.json"#"\1.json?v=${{ github.sha }}"#g' public/index.html
-          test "$(grep -o '?v=${{ github.sha }}"' public/index.html | wc -l)" -eq 5
+          sed -i -E 's#file:"([a-z-]+)\.json"#file:"\1.json?v=${{ github.sha }}"#g' public/core.js
+          test "$(grep -o '?v=${{ github.sha }}"' public/index.html | wc -l)" -eq 3
+          test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

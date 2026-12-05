@@ -1,6 +1,7 @@
 # geo-quizz
 
-Quiz de géographie sur les pays du monde, continent par continent, et sur les départements français.
+Quiz de géographie sur les pays du monde, continent par continent, sur les départements français
+et sur les États des États-Unis.
 Une page web statique en D3.js : pas de serveur ni de dépendance externe, rien à installer pour jouer.
 
 ## Contenu
@@ -13,12 +14,13 @@ scripts/  génération des fichiers de public/ marqués « généré » ci-desso
 Le dossier `public/` est autonome :
 
 - `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
-- `data.js` contient la liste des pays (noms, capitales, continents…) et celle des départements. Il est **généré** :
+- `data.js` contient la liste des pays (noms, capitales, continents…), celle des départements et celle des États des États-Unis. Il est **généré** :
   ne pas le modifier à la main (voir « Données des pays »).
 - `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
   des silhouettes), sans DOM : il est chargé par la page et par les tests.
 - `countries.json` contient les frontières des pays (TopoJSON). Il est **généré** (voir « Fichiers générés »).
 - `departements.json` contient celles des départements, chargées seulement si l'on choisit la France. Il est **généré**.
+- `us-states.json` contient celles des États-Unis, chargées seulement si l'on choisit les États-Unis. Il est **généré**.
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
 - `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
 - `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
@@ -58,6 +60,13 @@ Les 101 départements sont joués : les 96 de métropole et les 5 d'outre-mer, d
 à gauche de la métropole (la carte ne zoome pas sur eux). En changeant de région, le mode
 équivalent est gardé (Capitales ↔ Préfectures, Formes ↔ Formes…).
 
+Avec la région **États-Unis (États)**, les modes sont Nom, Capitales, Formes et Localiser. Les
+noms se tapent en français (Californie, Caroline du Nord) ou en anglais (California, North
+Carolina). 56 entités sont jouées : les 50 États, Washington D.C. et les 5 territoires habités
+(Porto Rico, îles Vierges, Guam, Mariannes du Nord, Samoa américaines), signalés « (territoire) ».
+L'Alaska, Hawaï et les territoires sont dessinés en encarts sous la carte ; un encart se clique
+en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
+
 - **Régions :** Europe (47 pays), Union européenne (27), Afrique (55), Asie (49), Amérique
   du Nord avec l'Amérique centrale et les Caraïbes (25), Amérique du Sud (13), Océanie (14)
   et Monde (201). Chaque région est une carte plate (Mercator) centrée sur elle ;
@@ -86,24 +95,27 @@ Les 101 départements sont joués : les 96 de métropole et les 5 d'outre-mer, d
   drapeau, nom, capitale, noms alternatifs, continents, UE, présence sur la carte, taille).
 - `D` : le tableau des départements, lu dans `data.js` (id `D` + code officiel : `D33`, `D2A`,
   `D971`). La préfecture y tient lieu de capitale.
+- `U` : le tableau des États-Unis, lu dans `data.js` (id `U` + code FIPS : `U06` Californie).
+- `DATASETS` : pour chaque jeu de données, son fichier de frontières et ses encarts (côté de la
+  carte, éléments, place de chacun).
 - `REGIONS` : les régions du menu, avec leur jeu de données (`ds` : `"pays"` par défaut, `"dep"`
-  pour la France), leur filtre (`has`) et leur projection.
+  pour la France, `"us"` pour les États-Unis), leur filtre (`has`) et leur projection.
 - `mainPolygons()` : le corps principal d'un pays, pour la silhouette et le cadrage (retire
   l'outre-mer, les Canaries, Hawaï, les Galápagos, le Svalbard…).
-- `MODES` et `DEP_MODES` : les modes de jeu des pays et des départements. Chaque mode déclare
-  tout ce qui le distingue : textes, vue (`map`, `shape` ou `flag`), éléments gardés (`keep`),
-  réponses acceptées, messages, indices, réponse révélée, et son équivalent dans l'autre jeu
-  de données (`pair`). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)` le
-  mode à garder en changeant de région.
+- `MODES`, `DEP_MODES` et `US_MODES` : les modes de jeu de chaque jeu de données. Chaque mode
+  déclare tout ce qui le distingue : textes, vue (`map`, `shape` ou `flag`), éléments gardés
+  (`keep`), réponses acceptées, messages, indices, réponse révélée, et son rôle (`role` : nom,
+  capitale, forme, localiser…). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)`
+  le mode de même rôle à garder en changeant de région.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
 
 **`index.html`** : l'interface. Elle lit `modeOf(S.kind)` et ne teste jamais le mode.
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
-- `loadData()` charge les frontières qui manquent pour la région (celles des départements à la
-  demande) ; `drawMap()` dessine la carte, et pour la France la métropole sur fond de pays
-  voisins avec l'outre-mer en encarts (`depLayout()`).
+- `loadData()` charge les frontières qui manquent pour la région (départements et États-Unis à
+  la demande) ; `drawMap()` dessine la carte, et pour la France et les États-Unis la carte
+  principale sur fond de pays voisins avec les encarts de `DATASETS` (`subLayout()`).
 - `renderView()` : le seul aiguillage d'affichage. La carte reste dessous ; le calque de la
   silhouette ou du drapeau la couvre selon la vue du mode.
 - `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
@@ -121,7 +133,7 @@ par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, le nord de Chy
 
 ## Fichiers générés
 
-`npm run build` (après `npm install`) régénère les trois fichiers ci-dessous. Ils sont commités :
+`npm run build` (après `npm install`) régénère les fichiers ci-dessous. Ils sont commités :
 la page se publie telle quelle, sans étape de build.
 
 ### Frontières : `public/countries.json`
@@ -152,7 +164,14 @@ une fois puis gardé dans `node_modules/.cache/`. Le script garde le seul code d
 et simplifie comme pour les pays : 37 Ko en gzip. Il échoue si un département de la liste n'a
 pas de tracé.
 
-### Liste des pays et des départements : `public/data.js`
+### Frontières des États-Unis : `public/us-states.json`
+
+`node scripts/build-us.mjs` part de `states-10m.json` de
+[us-atlas 3.0.1](https://github.com/topojson/us-atlas) (Census Bureau, domaine public), garde
+le seul code FIPS et simplifie comme pour les pays : 34 Ko en gzip. Il échoue si une entité
+de la liste n'a pas de tracé.
+
+### Liste des pays, des départements et des États : `public/data.js`
 
 `node scripts/build-data.mjs` génère la liste à partir de :
 
@@ -163,7 +182,9 @@ pas de tracé.
   reconnaissance partielle) ;
 - `public/countries.json` : le pays est-il dessiné sur la carte ?
 - `scripts/data/departements.mjs`, saisi à la main : code, nom, préfecture et variantes
-  acceptées de chaque département.
+  acceptées de chaque département ;
+- `scripts/data/us-states.mjs`, saisi à la main : code FIPS, nom français, capitale, noms
+  anglais et variantes acceptées de chaque État ou territoire.
 
 Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale, modifier
 `scripts/data/fr.mjs` puis relancer le script.
@@ -179,8 +200,8 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
 
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, nombre de pays par région) et silhouettes calculées sur les vraies
-  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements ont leurs propres tests (`departements.test.mjs`) : réponses par nom ou numéro, modes, tracés.
-- `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions et avec les départements (encarts compris). Les tests vérifient que le pays à
+  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements et les États-Unis ont leurs propres tests (`departements.test.mjs`, `us.test.mjs`) : réponses acceptées, modes, tracés.
+- `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions, avec les départements et les États-Unis (encarts compris). Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
   sur téléphone.
@@ -218,6 +239,9 @@ Les textes des licences des fichiers redistribués sont dans `public/licenses/`,
   via [france-geojson](https://github.com/gregoiredavid/france-geojson), sous
   [Licence ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence), simplifiés par
   le projet. Noms et préfectures saisis par le projet.
+- États-Unis : tracés du [Census Bureau](https://www.census.gov/geographies/mapping-files.html)
+  (domaine public) via [us-atlas 3.0.1](https://github.com/topojson/us-atlas) (ISC), simplifiés
+  par le projet. Noms français et capitales saisis par le projet.
 - Liste des pays (`public/data.js`) : dérivée de
   [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
   [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi
