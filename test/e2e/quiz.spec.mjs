@@ -19,7 +19,8 @@ async function open(page) {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("/");
   await expect(page.locator("#load")).toBeHidden();
-  await expect(page.locator("path.land").first()).toBeAttached();
+  // sur téléphone, la page s'ouvre sur l'écran de départ : la carte ne se dessine qu'en jouant
+  if (!(await page.locator("#start").isVisible())) await expect(page.locator("path.land").first()).toBeAttached();
   return errors;
 }
 
@@ -187,16 +188,78 @@ test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", asy
   await expect(page.locator("#answer")).toBeDisabled();
 });
 
-test("aucun défilement horizontal sur téléphone, dans chaque mode", async ({ page }) => {
+test("téléphone : l'écran de départ choisit la région et le mode, « ‹ » y revient, « Reprendre » reprend", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, { order: ["250", "380", "578"] });
+  await open(page);
+  await expect(page.locator("#start")).toBeVisible();
+  await expect(page.locator("#fig")).toBeHidden();
+  await expect(page.locator("#resume")).toBeHidden();             // rien de joué encore
+  await expect(page.locator("#play")).toHaveText("Jouer : Europe, Pays");
+  await page.click('#start-regions [data-set="france"]');
+  await expect(page.locator("#play")).toHaveText("Jouer : France, Nom");
+  await page.click('#start-kinds [data-pick="dpref"]');
+  await expect(page.locator("#play")).toHaveText("Jouer : France, Préfectures");
+  await page.click('#start-regions [data-set="europe"]');          // le mode équivalent suit la région
+  await expect(page.locator("#play")).toHaveText("Jouer : Europe, Capitales");
+  await page.click('#start-kinds [data-pick="pays"]');
+  await page.click("#play");
+  await expect(page.locator("#start")).toBeHidden();
+  await expect(page.locator("#ctx-region")).toHaveText("Europe");
+  await expect(page.locator("#ctx-mode")).toHaveText("Pays");
+  await expect(page.locator("#pill-n")).toHaveText(/^0 \/ \d+$/);
+  expect(await targetIsOnTop(page)).toBe(true);
+  await answer(page, (await current(page)).name);
+  await expect(page.locator("#pill-n")).toHaveText(/^1 \//);
+  await page.click("#back");
+  await expect(page.locator("#start")).toBeVisible();
+  await expect(page.locator("#resume")).toContainText("Reprendre : Europe, Pays (1 /");
+  await page.click("#resume");
+  await expect(page.locator("#pill-n")).toHaveText(/^1 \//);
+  expect(await targetIsOnTop(page)).toBe(true);
+});
+
+test("aucun défilement horizontal sur téléphone, au départ et dans chaque mode", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await open(page);
-  const kinds = await page.locator("[data-kind]").evaluateAll(bs => bs.map(b => b.dataset.kind));
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await overflow(), "départ").toBeLessThanOrEqual(0);
+  const kinds = await page.locator("#start-kinds [data-pick]").evaluateAll(bs => bs.map(b => b.dataset.pick));
   expect(kinds).toEqual(["pays", "cap", "shape", "flag", "where"]);
   for (const kind of kinds) {
-    await page.click(`#kind-${kind}`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, kind).toBeLessThanOrEqual(0);
+    await page.click(`#start-kinds [data-pick="${kind}"]`);
+    await page.click("#play");
+    await expect(page.locator("#fig")).toBeVisible();
+    expect(await overflow(), kind).toBeLessThanOrEqual(0);
+    await page.click("#back");
   }
+});
+
+test("téléphone : le champ sous la carte, tout tient dans l'écran, le clavier se referme après une bonne réponse", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, { order: ["250", "380", "578"] });
+  await open(page);
+  await page.click("#play");
+  await expect(page.locator("#fig")).toBeVisible();
+  const input = await page.locator("#answer").boundingBox();
+  const fig = await page.locator("#fig").boundingBox();
+  expect(input.y).toBeGreaterThan(fig.y + fig.height);         // le champ est sous la carte
+  expect(input.y + input.height).toBeLessThanOrEqual(844);     // et la carte comme le champ tiennent dans l'écran
+  expect(await targetIsOnTop(page)).toBe(true);
+  await page.evaluate(() => { window.__redraws = 0; new MutationObserver(() => window.__redraws++).observe(document.getElementById("map"), { childList: true }); });
+  await page.focus("#answer");
+  await answer(page, "Atlantide");
+  await expect(page.locator("#fig #fb")).toHaveText("Ce n'est pas ça. Réessayez.");   // le message est sur la carte
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("answer");        // erreur : le clavier reste ouvert
+  for (let i = 0; i < 2; i++) {
+    await page.focus("#answer");
+    await answer(page, (await current(page)).name);
+    expect(await page.evaluate(() => document.activeElement.id)).not.toBe("answer");  // bonne réponse : il se referme
+  }
+  await expect(page.locator("#s-found")).toHaveText("2");
+  expect((await page.locator("#fig").boundingBox()).y).toBe(fig.y);          // la carte n'a pas bougé
+  expect(await page.evaluate(() => window.__redraws)).toBe(0);              // ni été redessinée
+  expect(await targetIsOnTop(page)).toBe(true);
 });
 
 // Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle

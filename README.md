@@ -113,8 +113,11 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 
 La page occupe la hauteur de l'écran sans défiler : une barre en haut (région, modes), puis la
 carte et le panneau de jeu côte à côte ; les règles et les crédits sont repliés en bas du
-panneau. Sous 860 px de large, la page défile : la carte en haut, puis le panneau, dont le
-champ de réponse reste visible en bas de l'écran.
+panneau. Sous 860 px de large (téléphone), la page s'ouvre sur un écran de départ : régions en
+cartes, modes en pastilles, bouton « Jouer » (et « Reprendre » si une partie est en cours). En jeu,
+une barre « ‹ » (retour au départ, chronomètre en pause), région, mode, score et temps ; la carte,
+de hauteur fixe (pas de redessin quand le clavier s'ouvre), puis la question et le champ dessous.
+Le clavier se referme après chaque réponse et la page remonte pour montrer toute la carte.
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
@@ -208,8 +211,8 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
   frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements et les États-Unis ont leurs propres tests (`departements.test.mjs`, `us.test.mjs`) : réponses acceptées, modes, tracés.
 - `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions, avec les départements et les États-Unis (encarts compris). Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
-  après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
-  sur téléphone.
+  après rechargement, une partie complète jusqu'au bilan, et sur téléphone l'écran de départ,
+  la disposition (carte puis champ, sans redessin), le clavier refermé et l'absence de défilement horizontal.
 
 Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge plus rien depuis un CDN,
 sauf la police (Google Fonts). La page expose `window.__geoQuiz` (lecture seule : état de la partie

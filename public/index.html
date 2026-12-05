@@ -95,14 +95,56 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
 .credits summary{cursor:pointer;color:var(--sky);min-height:24px}
 .credits p{margin:8px 0 0}
 .credits a{color:var(--sky)}
-/* téléphone et tablette : la page défile ; la carte en haut, le champ de réponse reste visible en bas de l'écran */
+/* éléments propres au téléphone : écran de départ, barre de jeu (retour, contexte, score) */
+.start,.back,.ctx,.pill{display:none}
+/* Téléphone et tablette étroite : deux écrans, dans une page qui défile normalement.
+   L'écran de départ (body.on-start) choisit la région et le mode. L'écran de jeu met la carte en haut,
+   la question et le champ juste dessous : sans clavier, les deux tiennent dans l'écran. Le clavier se
+   referme après chaque réponse, et la page revient en haut pour montrer toute la carte. La hauteur de la
+   carte (svh : écran sans clavier) ne change pas avec le clavier : pas de redessin, le zoom reste fluide.
+   Clavier ouvert, c'est le bas de la carte qui reste visible : le pays y est centré et le message s'y affiche. */
 @media(max-width:860px){
   body{display:block;height:auto;overflow:visible}
-  .topbar .seg{margin-left:0;width:100%}
-  main{display:flex;flex-direction:column;gap:14px;padding:12px max(2vw,12px)}
-  .fig{height:min(52dvh,480px);min-height:300px}
-  aside{overflow:visible;padding:0;margin:0}
-  .q form{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:8px 0;margin:-8px 0}
+  body.on-start .topbar,body.on-start main{display:none}
+  body.on-start .start{display:block}
+  .topbar{flex-wrap:nowrap;padding:8px 12px;gap:10px}
+  .topbar .brand,.topbar .region,.topbar .seg{display:none}
+  .back{display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:28px;line-height:1;color:var(--sky);background:none;border:0}
+  .ctx{display:flex;flex-direction:column;flex:1;line-height:1.2}
+  .ctx b{font-size:16px}.ctx small{font-size:13px;color:var(--mute)}
+  .pill{display:block;color:var(--sky);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  main{display:flex;flex-direction:column;gap:8px;padding:10px 12px 16px}
+  aside{display:contents}
+  .intro,aside .credits,#restart{display:none}
+  .q{order:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;border:0;padding:0}
+  .q h2{font-size:22px;margin:0}
+  .q .row{grid-column:2;grid-row:1;flex-wrap:nowrap}
+  .q .row button{min-height:38px;padding:0 12px;font-size:14px}
+  .q .sub,.q form{grid-column:1/-1}
+  .q .sub{margin:0;font-size:14px}
+  .q form{margin-top:6px}
+  .fig{order:1;height:min(calc(100svh - 200px),600px);min-height:260px}
+  .score,.bar,.legend{order:3}
+  /* le message de réponse s'affiche en bandeau sur le bas de la carte (déplacé dans #fig par le script) */
+  .fig .fb{position:absolute;z-index:4;bottom:8px;left:8px;right:8px;margin:0;min-height:0;padding:6px 10px;font-size:14px;line-height:1.3;background:rgba(8,31,55,.92);border:1px solid var(--line);border-radius:6px;pointer-events:none}
+  .fig .fb:empty{display:none}
+  /* écran de départ */
+  .start{padding:20px 16px 32px}
+  .start .brand{font-size:22px;margin:4px 0 8px}.start .brand img{width:36px;height:36px}
+  .start h2{font-weight:400;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cards button{display:block;text-align:left;padding:10px 12px;min-height:62px;border-radius:8px;background:var(--sea);line-height:1.3}
+  .cards b{display:block;font-size:16px}.cards span{font-size:13px;color:var(--mute);font-weight:400}
+  .cards button[aria-pressed=true]{border-color:var(--sky);background:var(--sky);color:#0a2540}
+  .cards button[aria-pressed=true] span{color:#0a2540}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border-radius:22px;padding:0 16px}
+  .chips button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700;border-color:var(--sky)}
+  /* « Jouer » reste visible en bas de l'écran, même quand la liste des régions dépasse */
+  .go-bar{position:sticky;bottom:0;z-index:2;margin-top:16px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 24px)}
+  .start .go{width:100%;min-height:54px;font-size:18px;border-radius:8px}
+  .start .resume{width:100%;margin-top:8px;min-height:36px;background:none;border:0;color:var(--sky);font-size:15px}
+  .start .credits{margin-top:24px}
 }
 @media(prefers-reduced-motion:reduce){.land{transition:none}.target{animation:none}.shake{animation:none}}
 </style>
@@ -114,7 +156,21 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
     <select id="region" aria-label="Région"></select>
   </div>
   <div class="seg" role="group" aria-label="Que faut-il deviner ?" id="kinds"></div>
+  <button class="back" id="back" type="button" aria-label="Changer de région ou de mode">‹</button>
+  <div class="ctx"><b id="ctx-region"></b><small id="ctx-mode"></small></div>
+  <span class="pill"><span id="pill-n"></span> · <span id="pill-t"></span></span>
 </header>
+<section class="start" id="start" aria-label="Nouvelle partie">
+  <div class="brand"><img src="favicon.svg" alt="" width="36" height="36">Geo-quizz</div>
+  <h2 id="start-r">Région</h2>
+  <div class="cards" id="start-regions" role="group" aria-labelledby="start-r"></div>
+  <h2 id="start-k">Que deviner ?</h2>
+  <div class="chips" id="start-kinds" role="group" aria-labelledby="start-k"></div>
+  <div class="go-bar">
+    <button class="submit go" id="play" type="button">Jouer</button>
+    <button class="resume" id="resume" type="button" hidden></button>
+  </div>
+</section>
 <main>
   <div class="fig" id="fig">
     <div class="load" id="load">Chargement des frontières…</div>
@@ -205,9 +261,9 @@ function save(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify({...S,elapsed
 // ---------- chronomètre : temps cumulé, en pause quand l'onglet est caché ou la partie finie ----------
 let runStart = null;
 const elapsed = () => S.elapsed + (runStart!=null ? performance.now()-runStart : 0);
-const run = () => { if(runStart==null && ready() && current() && !document.hidden) runStart = performance.now(); };
+const run = () => { if(runStart==null && ready() && current() && !document.hidden && !onStart()) runStart = performance.now(); };
 const pause = () => { if(runStart!=null){ S.elapsed += performance.now()-runStart; runStart = null; } };
-const tick = () => { $("s-time").textContent = fmtT(elapsed()); };
+const tick = () => { $("s-time").textContent = $("pill-t").textContent = fmtT(elapsed()); };
 
 // ---------- carte (D3) ----------
 // frontières chargées : pays (toujours), départements et États (à la demande, avec leur région)
@@ -278,7 +334,7 @@ function subLayout(ds,W,H){
   };
 }
 function drawMap(){
-  if(!ready()) return;
+  if(!ready() || !fig.clientWidth || !fig.clientHeight) return;   // carte cachée (écran de départ sur téléphone)
   const W = fig.clientWidth, H = fig.clientHeight, ds = dsOf(S.set), dep = ds!=="pays";
   let path, boxes = [];
   if(dep) ({path, boxes, drawn} = subLayout(ds,W,H));
@@ -352,7 +408,8 @@ function focusTarget(dur=750){
   else [[x0,y0],[x1,y1]] = main.path.bounds(main.shape);
   // zoom modéré : le pays reste entouré de ses voisins
   const k = Math.max(mode().minZoom, Math.min(2.5, 0.18/Math.max((x1-x0)/W,(y1-y0)/H)));
-  const t = d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+  // sur téléphone, l'élément est cadré un peu au-dessus du milieu : il reste visible au-dessus du clavier
+  const t = d3.zoomIdentity.translate(W/2, narrow.matches ? H*.62 : H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
   svg.transition().duration(reduce?0:dur).call(zoom.transform,t).on("end",paintMap);
 }
 
@@ -415,6 +472,9 @@ function renderPrompt(){
 }
 function renderScore(){
   const n = S.order.length;
+  $("ctx-region").textContent = shortLabel(S.set);
+  $("ctx-mode").textContent = modeOf(S.kind).label;
+  $("pill-n").textContent = `${S.found.length} / ${n}`;
   $("s-found").textContent = S.found.length;
   $("s-err").textContent = S.errors;
   $("s-left").textContent = n - S.found.length - S.skipped.length;
@@ -433,6 +493,47 @@ function render(){ renderModeButtons(); renderPrompt(); renderScore(); renderEnd
 
 function feedback(text,kind){ const fb=$("fb"); fb.textContent=text; fb.className="fb "+kind; }
 
+// ---------- téléphone ----------
+// Sous 860 px, le message de réponse passe en bandeau sur la carte : la carte ne bouge pas quand il change.
+const narrow = matchMedia("(max-width:860px)");
+const placeFeedback = () => { if(narrow.matches) fig.append($("fb")); else $("form").after($("fb")); };
+narrow.addEventListener("change", placeFeedback); placeFeedback();
+
+// Écran de départ : sous 860 px, la page s'ouvre sur le choix de la région et du mode ; « Jouer » lance
+// la partie, « ‹ » y revient (le chronomètre est alors en pause). Au-dessus, cet écran n'existe pas.
+const onStart = () => narrow.matches && document.body.classList.contains("on-start");
+const shortLabel = set => REGIONS[set].label.replace(/ \(.*\)$/,"");
+const UNITS = {pays:["pays","pays"], dep:["département","départements"], us:["État","États"]};
+let pick0 = null;   // choix en cours sur l'écran de départ : {set, kind}
+let played = false; // une partie a été ouverte depuis le chargement : « Reprendre » la propose même sans réponse
+function renderStart(){
+  const {set, kind} = pick0;
+  $("start-regions").innerHTML = Object.keys(REGIONS).map(k=>{
+    const n = poolFor(k, kindFor(k, kind)).length, u = UNITS[dsOf(k)][n>1?1:0];
+    return `<button type="button" data-set="${k}" aria-pressed="${k===set}"><b>${shortLabel(k)}</b><span>${n} ${u}</span></button>`;
+  }).join("");
+  const kinds = Object.keys(modesOf(set)), cur = kindFor(set, kind);
+  $("start-kinds").innerHTML = kinds.map(k=>`<button type="button" data-pick="${k}" aria-pressed="${k===cur}">${modeOf(k).label}</button>`).join("");
+  $("play").textContent = `Jouer : ${shortLabel(set)}, ${modeOf(cur).label}`;
+  const done = S.found.length + S.skipped.length;
+  $("resume").hidden = !current() || !(done || played);
+  $("resume").textContent = `Reprendre : ${shortLabel(S.set)}, ${modeOf(S.kind).label} (${S.found.length} / ${S.order.length})`;
+}
+function showStart(){
+  pause(); save();
+  pick0 = {set:S.set, kind:S.kind};
+  document.body.classList.add("on-start");
+  renderStart(); window.scrollTo(0,0);
+}
+function showGame(){ played = true; document.body.classList.remove("on-start"); window.scrollTo(0,0); tick(); run(); }
+$("start-regions").addEventListener("click",e=>{ const k = e.target.closest("[data-set]")?.dataset.set; if(k){ pick0 = {set:k, kind:kindFor(k, pick0.kind)}; renderStart(); } });
+$("start-kinds").addEventListener("click",e=>{ const k = e.target.closest("[data-pick]")?.dataset.pick; if(k){ pick0.kind = k; renderStart(); } });
+$("play").onclick = ()=>{ newGame(pick0.set, pick0.kind); showGame(); start(); };
+$("resume").onclick = ()=>{ showGame(); render(); focusTarget(0); };
+$("back").onclick = showStart;
+$("start").append(document.querySelector("aside .credits").cloneNode(true));   // règles et crédits, aussi au départ
+narrow.addEventListener("change",()=>{ if(onStart()) pause(); else run(); });
+
 // ---------- actions ----------
 function start(){
   save(); tick(); run(); feedback("","info"); $("answer").value="";
@@ -445,7 +546,9 @@ function next(){
   if(!current()) pause();
   save(); tick(); render(); focusTarget();
   $("answer").value="";
-  if(current() && mode().input==="text") $("answer").focus({preventScroll:true});
+  // téléphone : le clavier se referme et la page remonte, pour voir toute la carte et le pays suivant
+  if(narrow.matches){ document.activeElement?.blur(); window.scrollTo({top:0, behavior:"smooth"}); }
+  else if(current() && mode().input==="text") $("answer").focus({preventScroll:true});
 }
 
 function submit(e){
@@ -530,6 +633,7 @@ function boot(data){
   let saved = data && data.order ? data : null;
   if(!saved){ try{ saved = JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(e){} }
   if(!restore(saved)) newGame();
+  if(narrow.matches) showStart();
   render(); tick();
   setInterval(tick,250);
   let lastW = 0;
