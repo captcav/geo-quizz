@@ -11,7 +11,7 @@ const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../pu
 
 test("202 pays et territoires, identifiants et codes uniques", () => {
   assert.equal(C.length, 202);
-  assert.equal(byId.size, 202);
+  assert.equal(byId.size, 202 + 101);   // pays et départements
   assert.equal(new Set(C.map(c => c.iso)).size, 202);
   for (const c of C) {
     assert.match(c.id, /^(\d{3}|XK)$/, `id de ${c.name}`);
@@ -25,7 +25,7 @@ test("séries par région, en mode Pays (pays dessinés sur la carte)", () => {
   const n = k => poolFor(k, "pays").length;
   assert.deepEqual(
     Object.fromEntries(Object.keys(REGIONS).map(k => [k, n(k)])),
-    { europe: 47, eu: 27, africa: 55, asia: 49, namerica: 25, samerica: 13, oceania: 14, world: 201 });
+    { europe: 47, eu: 27, africa: 55, asia: 49, namerica: 25, samerica: 13, oceania: 14, world: 201, france: 101 });
   // Tuvalu n'est pas sur la carte : seulement en mode Drapeaux
   assert.equal(poolFor("world", "flag").length, 202);
   assert.equal(poolFor("oceania", "flag").length, 15);

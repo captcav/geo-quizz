@@ -18,7 +18,7 @@ async function open(page) {
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("/");
-  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("#load")).toBeHidden();
   await expect(page.locator("path.land").first()).toBeAttached();
   return errors;
 }
@@ -160,7 +160,7 @@ test("la partie reprend après un rechargement", async ({ page }) => {
   await answer(page, "France");
   await expect(page.locator("#s-found")).toHaveText("1");
   await page.reload();
-  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("#load")).toBeHidden();
   await expect(page.locator("#s-found")).toHaveText("1");
   await expect(page.locator("#prompt")).toHaveText("Pays 2 sur 3");
 });
@@ -200,7 +200,7 @@ async function pointOn(page, id) {
     for (let x = f.left + 4; x < f.right; x += 6)
       for (let y = f.top + 4; y < Math.min(f.bottom, innerHeight); y += 6) {
         const el = document.elementFromPoint(x, y);
-        if (el?.classList.contains("land") && el.__data__?.id === id) return { x, y };
+        if (el?.classList.contains("land") && el.__data__?.item?.id === id) return { x, y };
       }
     return null;
   }, id);
@@ -264,7 +264,7 @@ test("le menu Région liste les continents avec leur nombre de pays", async ({ p
   await open(page);
   const opts = await page.locator("#region option").allTextContents();
   expect(opts).toEqual(["Europe (47)", "Union européenne (27)", "Afrique (55)", "Asie (49)",
-    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)"]);
+    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)"]);
 });
 
 test("une ancienne sauvegarde « Toute l'Europe » reprend en Europe", async ({ page }) => {
@@ -287,7 +287,7 @@ test("passer en Afrique : nouvelle partie, carte de l'Afrique, pays visible", as
   await expect(page.locator("#s-found")).toHaveText("1");
   // la région choisie survit au rechargement
   await page.reload();
-  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("#load")).toBeHidden();
   await expect(page.locator("#region")).toHaveValue("africa");
   await expect(page.locator("#s-found")).toHaveText("1");
   expect(errors).toEqual([]);
@@ -340,4 +340,84 @@ test("Kiribati : la carte va aux îles Gilbert et un cercle signale l'archipel",
   });
   expect(visibles).toBeGreaterThan(0);
   await expect(page.locator("path.target.dot").first()).toBeAttached();   // contour rose sur les îlots
+});
+
+// ---------- départements ----------
+test("passer à la France : modes des départements, 101 départements, nom ou numéro acceptés", async ({ page }) => {
+  const errors = await open(page);
+  await page.click("#kind-cap");
+  await page.selectOption("#region", "france");
+  await expect(page.locator("#kinds button")).toHaveText(["Nom", "Numéro", "Préfectures", "Formes", "Localiser"]);
+  await expect(page.locator("#kind-dpref")).toHaveAttribute("aria-pressed", "true");   // Capitales → Préfectures
+  await page.click("#kind-dnom");
+  await expect(page.locator("#s-left")).toHaveText("101");
+  await expect(page.locator("path.target").first()).toBeAttached();
+  expect(await targetIsOnTop(page)).toBe(true);
+  const d = await current(page);
+  await answer(page, d.code);
+  await expect(page.locator("#fb")).toHaveText(`Oui : ${d.name} (${d.code}) !`);
+  const d2 = await current(page);
+  await answer(page, d2.name);
+  await expect(page.locator("#s-found")).toHaveText("2");
+  expect(errors).toEqual([]);
+});
+
+test("mode Numéro puis Préfectures sur des départements choisis", async ({ page }) => {
+  await seed(page, { set: "france", kind: "dnum", order: ["D33", "D2A", "D75"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Gironde");
+  await answer(page, "Gironde");
+  await expect(page.locator("#fb")).toHaveText("C'est un nom de département : on cherche son numéro. Réessayez.");
+  await answer(page, "33");
+  await expect(page.locator("#fb")).toHaveText("Oui, Gironde porte le numéro 33 !");
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : c'est l'un des deux départements de Corse.");
+  await answer(page, "2a");
+  await expect(page.locator("#prompt")).toHaveText("Paris");
+  await page.click("#kind-dpref");
+  await expect(page.locator("#title")).toHaveText("Quelle est cette préfecture ?");
+});
+
+test("mode Localiser : cliquer la Gironde, puis Mayotte dans son encart", async ({ page }) => {
+  await seed(page, { set: "france", kind: "dwhere", order: ["D33", "D976", "D75"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Gironde (33)");
+  const landes = await pointOn(page, "D40");
+  await page.mouse.click(landes.x, landes.y);
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Landes (40). Réessayez.");
+  const gironde = await pointOn(page, "D33");
+  await page.mouse.click(gironde.x, gironde.y);
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est bien Gironde !");
+  // Mayotte est dans un encart : visible sans zoom, même après l'indice qui rapproche la carte
+  await page.click("#hint");
+  await page.waitForTimeout(900);
+  expect(await zoomScale(page)).toBe(1);
+  const mayotte = await pointOn(page, "D976");
+  await page.mouse.click(mayotte.x, mayotte.y);
+  await expect(page.locator("#s-found")).toHaveText("2");
+});
+
+test("Formes d'un département, et retour à l'Europe avec le mode équivalent", async ({ page }) => {
+  await seed(page, { set: "france", kind: "dshape", order: ["D29", "D33"] });
+  await open(page);
+  const box = await page.locator("#shape path.sil").boundingBox();
+  expect(box.width).toBeGreaterThan(150);
+  await answer(page, "Finistère");
+  await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 2");
+  await page.selectOption("#region", "europe");
+  await expect(page.locator("#kind-shape")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#s-left")).toHaveText("44");
+  await expect(page.locator("#shape path.sil")).toBeVisible();
+});
+
+test("une partie de départements reprend après un rechargement", async ({ page }) => {
+  await seed(page, { set: "france", kind: "dnom", order: ["D33", "D69", "D13"] });
+  await open(page);
+  await answer(page, "33");
+  await page.reload();
+  await expect(page.locator("#load")).toBeHidden();
+  await expect(page.locator("#region")).toHaveValue("france");
+  await expect(page.locator("#kind-dnom")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#prompt")).toHaveText("Département 2 sur 3");
+  expect((await current(page)).name).toBe("Rhône");
 });

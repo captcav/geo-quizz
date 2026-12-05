@@ -1,6 +1,6 @@
 # geo-quizz
 
-Quiz de géographie sur les pays du monde, continent par continent.
+Quiz de géographie sur les pays du monde, continent par continent, et sur les départements français.
 Une page web statique en D3.js : pas de serveur ni de dépendance externe, rien à installer pour jouer.
 
 ## Contenu
@@ -13,11 +13,12 @@ scripts/  génération des fichiers de public/ marqués « généré » ci-desso
 Le dossier `public/` est autonome :
 
 - `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
-- `data.js` contient la liste des pays (noms, capitales, continents…). Il est **généré** :
+- `data.js` contient la liste des pays (noms, capitales, continents…) et celle des départements. Il est **généré** :
   ne pas le modifier à la main (voir « Données des pays »).
 - `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
   des silhouettes), sans DOM : il est chargé par la page et par les tests.
-- `countries.json` contient les frontières (TopoJSON). Il est **généré** (voir « Fichiers générés »).
+- `countries.json` contient les frontières des pays (TopoJSON). Il est **généré** (voir « Fichiers générés »).
+- `departements.json` contient celles des départements, chargées seulement si l'on choisit la France. Il est **généré**.
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
 - `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
 - `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
@@ -42,6 +43,20 @@ python3 -m http.server 8000
 | Formes | la silhouette seule du pays | son nom |
 | Drapeaux | le drapeau | le nom du pays |
 | Localiser | le nom d'un pays | on clique ce pays sur la carte |
+
+Avec la région **France (départements)**, les modes deviennent :
+
+| Mode | Ce qui s'affiche | Ce qu'on tape |
+|---|---|---|
+| Nom | le département en rose | son nom ou son numéro |
+| Numéro | le département en rose et son nom | son numéro (« 33 », « 2A », « 1 » ou « 01 ») |
+| Préfectures | le département en rose et son nom | sa préfecture |
+| Formes | la silhouette seule du département | son nom ou son numéro |
+| Localiser | le nom d'un département | on clique ce département sur la carte |
+
+Les 101 départements sont joués : les 96 de métropole et les 5 d'outre-mer, dessinés en encarts
+à gauche de la métropole (la carte ne zoome pas sur eux). En changeant de région, le mode
+équivalent est gardé (Capitales ↔ Préfectures, Formes ↔ Formes…).
 
 - **Régions :** Europe (47 pays), Union européenne (27), Afrique (55), Asie (49), Amérique
   du Nord avec l'Amérique centrale et les Caraïbes (25), Amérique du Sud (13), Océanie (14)
@@ -69,23 +84,32 @@ python3 -m http.server 8000
 
 - `C` : le tableau des pays, lu dans `data.js` (id ISO numérique, code alpha-2 qui nomme le
   drapeau, nom, capitale, noms alternatifs, continents, UE, présence sur la carte, taille).
-- `REGIONS` : les régions du menu, avec leur filtre (`has`) et leur projection.
+- `D` : le tableau des départements, lu dans `data.js` (id `D` + code officiel : `D33`, `D2A`,
+  `D971`). La préfecture y tient lieu de capitale.
+- `REGIONS` : les régions du menu, avec leur jeu de données (`ds` : `"pays"` par défaut, `"dep"`
+  pour la France), leur filtre (`has`) et leur projection.
 - `mainPolygons()` : le corps principal d'un pays, pour la silhouette et le cadrage (retire
   l'outre-mer, les Canaries, Hawaï, les Galápagos, le Svalbard…).
-- `MODES` : la table des modes de jeu. Chaque mode déclare tout ce qui le distingue : textes,
-  vue (`map`, `shape` ou `flag`), pays gardés (`keep`), réponses acceptées, messages, indices,
-  réponse révélée.
+- `MODES` et `DEP_MODES` : les modes de jeu des pays et des départements. Chaque mode déclare
+  tout ce qui le distingue : textes, vue (`map`, `shape` ou `flag`), éléments gardés (`keep`),
+  réponses acceptées, messages, indices, réponse révélée, et son équivalent dans l'autre jeu
+  de données (`pair`). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)` le
+  mode à garder en changeant de région.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
 
-**`index.html`** : l'interface. Elle lit `MODES[S.kind]` et ne teste jamais le mode.
+**`index.html`** : l'interface. Elle lit `modeOf(S.kind)` et ne teste jamais le mode.
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
+- `loadData()` charge les frontières qui manquent pour la région (celles des départements à la
+  demande) ; `drawMap()` dessine la carte, et pour la France la métropole sur fond de pays
+  voisins avec l'outre-mer en encarts (`depLayout()`).
 - `renderView()` : le seul aiguillage d'affichage. La carte reste dessous ; le calque de la
   silhouette ou du drapeau la couvre selon la vue du mode.
 - `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
 
-**Ajouter une région** : ajouter une entrée à `REGIONS` (libellé, filtre, projection).
+**Ajouter une région** : ajouter une entrée à `REGIONS` (libellé, filtre, projection, et `ds`
+si elle porte sur un autre jeu de données que les pays).
 
 **Ajouter un mode** : ajouter une entrée à `MODES`. Le bouton est généré automatiquement et
 les tests de `test/unit/modes.test.mjs` vérifient qu'il est complet. Un mode avec une nouvelle
@@ -119,7 +143,16 @@ sélection, zoom et transitions) et `feature` de topojson-client : 29 Ko en gzip
 pour D3 entier et topojson-client depuis un CDN. Pour utiliser une nouvelle fonction de D3, il
 faut l'ajouter à la liste du script ; le test `test/unit/lib.test.mjs` signale un oubli.
 
-### Liste des pays : `public/data.js`
+### Frontières des départements : `public/departements.json`
+
+`node scripts/build-departements.mjs` part de `departements-avec-outre-mer.geojson` du projet
+[france-geojson](https://github.com/gregoiredavid/france-geojson) (tracés IGN Admin Express
+COG 2018), figé à un commit et contrôlé par son empreinte SHA-256. Le fichier est téléchargé
+une fois puis gardé dans `node_modules/.cache/`. Le script garde le seul code du département
+et simplifie comme pour les pays : 37 Ko en gzip. Il échoue si un département de la liste n'a
+pas de tracé.
+
+### Liste des pays et des départements : `public/data.js`
 
 `node scripts/build-data.mjs` génère la liste à partir de :
 
@@ -129,6 +162,8 @@ faut l'ajouter à la liste du script ; le test `test/unit/lib.test.mjs` signale 
   noms alternatifs, noms corrigés, pays hors ONU retenus, UE, statuts (territoire,
   reconnaissance partielle) ;
 - `public/countries.json` : le pays est-il dessiné sur la carte ?
+- `scripts/data/departements.mjs`, saisi à la main : code, nom, préfecture et variantes
+  acceptées de chaque département.
 
 Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale, modifier
 `scripts/data/fr.mjs` puis relancer le script.
@@ -144,8 +179,8 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
 
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, nombre de pays par région) et silhouettes calculées sur les vraies
-  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…).
-- `test/e2e/` : joue une partie dans chacun des 5 modes et dans plusieurs régions. Les tests vérifient que le pays à
+  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements ont leurs propres tests (`departements.test.mjs`) : réponses par nom ou numéro, modes, tracés.
+- `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions et avec les départements (encarts compris). Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
   sur téléphone.
@@ -179,6 +214,10 @@ Les textes des licences des fichiers redistribués sont dans `public/licenses/`,
 
 - Frontières : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
   [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC), simplifiées par le projet.
+- Départements : tracés [IGN Admin Express COG 2018](https://geoservices.ign.fr/adminexpress)
+  via [france-geojson](https://github.com/gregoiredavid/france-geojson), sous
+  [Licence ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence), simplifiés par
+  le projet. Noms et préfectures saisis par le projet.
 - Liste des pays (`public/data.js`) : dérivée de
   [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
   [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi

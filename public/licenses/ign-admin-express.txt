@@ -1,0 +1,14 @@
+Tracés des départements (public/departements.json)
+
+Source : IGN – Admin Express COG, édition 2018 (tracés), INSEE – Code officiel géographique
+(codes), convertis en GeoJSON par Grégoire David dans le projet france-geojson :
+https://github.com/gregoiredavid/france-geojson
+(fichier departements-avec-outre-mer.geojson, commit 5d34ee6d0140c29f785fdb047d9329f1aab58833).
+
+Ces données sont réutilisées sous la Licence Ouverte / Open Licence d'Etalab, qui autorise la
+reproduction, la modification et la redistribution, y compris commerciale, à condition de
+mentionner la paternité de l'information (sa source et la date de sa dernière mise à jour) :
+https://www.etalab.gouv.fr/licence-ouverte-open-licence
+
+Modifications faites par geo-quizz : seul le code du département est gardé, les tracés sont
+simplifiés et leurs coordonnées arrondies (voir scripts/build-departements.mjs).

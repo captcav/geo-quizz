@@ -4,7 +4,7 @@
   "license": "MIT",
   "description": "Quiz de géographie sur les pays d'Europe (D3.js)",
   "scripts": {
-    "build": "node scripts/build-borders.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs",
+    "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs",
     "serve": "python3 -m http.server 4173 -d public",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"test/unit/*.test.mjs\"",

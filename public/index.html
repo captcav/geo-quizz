@@ -40,26 +40,31 @@ aside{grid-area:side}
 .pick .land:hover{fill-opacity:.8}
 .miss{fill:#fff!important}
 @keyframes pulse{50%{fill-opacity:.55}}
+.ctx{fill:var(--far);pointer-events:none}
+.inset{fill:var(--sea);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
 .grat{fill:none;stroke:var(--line);stroke-width:.5;vector-effect:non-scaling-stroke}
 .ring{fill:none;stroke:var(--pink);stroke-width:2;vector-effect:non-scaling-stroke}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#0a2540;padding:4px 10px;border-radius:4px;font-weight:600;font-size:14px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.load[hidden]{display:none}
 .tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 button{font:inherit;color:var(--ink);background:rgba(10,37,64,.85);border:1px solid var(--line);border-radius:4px;min-width:44px;min-height:44px;cursor:pointer;padding:0 14px}
 button:hover{border-color:var(--sky)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .tools button{font-size:20px;line-height:1;padding:0}
 aside{display:flex;flex-direction:column;gap:16px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-@media(max-width:420px){.seg button{font-size:14px;padding:0 6px}}
+.seg{display:flex;flex-wrap:wrap}
+.seg button{flex:1 1 auto;white-space:nowrap;padding:0 6px}
+@media(max-width:420px){.seg button{font-size:13px;padding:0 4px}}
 .mapcol{display:contents}
 .region{grid-area:set;display:flex;align-items:center;gap:10px}
 .region label{color:var(--mute);font-size:15px}
 .region select{font:inherit;font-size:16px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 36px 0 12px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sky) 50%),linear-gradient(135deg,var(--sky) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;cursor:pointer;max-width:100%}
 .region select:hover{background-color:#1c4670}
 .region select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-.seg button{border-radius:0;font-size:15px}
-.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}.seg button+button{border-left:0}
+.seg button{border-radius:0;font-size:14px}
+.seg button{margin:0 -1px -1px 0}
+.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
 .seg button:hover{border-color:var(--line);background:#1c4670}
 .seg button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700}
 .seg button[aria-pressed=true]:hover{background:#b3e3ff}
@@ -104,7 +109,7 @@ footer a{color:var(--sky)}
   </div>
   <div class="fig" id="fig">
     <div class="load" id="load">Chargement des frontières…</div>
-    <svg id="map" role="img" aria-label="Carte des pays d'Europe, le pays à deviner est en rose"></svg>
+    <svg id="map" role="img" aria-label="Carte, ce qu'il faut deviner est en rose"></svg>
     <svg id="shape" style="display:none" role="img" aria-label="Forme du pays à deviner"></svg>
     <div id="flag" style="display:none"><img id="flag-img" alt="Drapeau du pays à deviner"></div>
     <div class="tip" id="tip"></div>
@@ -148,7 +153,7 @@ footer a{color:var(--sky)}
   </aside>
 </main>
 <footer class="band">
-  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale.
+  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale. Départements : tracés <a href="licenses/ign-admin-express.txt">IGN Admin Express COG 2018</a> via <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence ouverte), simplifiés pour ce jeu ; l'outre-mer est en encarts, à gauche de la métropole.
 </footer>
 
 <script src="lib.js"></script>
@@ -156,7 +161,7 @@ footer a{color:var(--sky)}
 <script src="core.js"></script>
 <script>
 {
-const {byId,ALIAS,REGIONS,MODES,check,otherOf,poolFor,projOf,cropFor,countryIdOf,mainPolygons,fmtT} = GeoQuiz;
+const {byId,ALIAS,REGIONS,ALL_MODES,INSETS,check,otherOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT} = GeoQuiz;
 const SAVE_KEY = "eu-quiz", SAVE_VERSION = 2;
 const $ = s=>document.getElementById(s);
 const svg = d3.select("#map"), fig = $("fig"), tip = $("tip");
@@ -164,17 +169,19 @@ const svg = d3.select("#map"), fig = $("fig"), tip = $("tip");
 // ---------- partie ----------
 // S : {v, set, kind, order, idx, found, skipped, errors, hint, elapsed}
 let S = null;
-const mode = () => MODES[S.kind];
+const mode = () => modeOf(S.kind);
 const current = () => S.idx<S.order.length ? byId.get(S.order[S.idx]) : null;
 const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
 function newGame(set = S?.set || "europe", kind = S?.kind || "pays"){
+  kind = kindFor(set, kind);   // en changeant de région, on garde le mode équivalent
   S = {v:SAVE_VERSION, set, kind, order:shuffle(poolFor(set,kind)), idx:0, found:[], skipped:[], errors:0, hint:0, elapsed:0};
   runStart = null;
 }
 function restore(saved){
   if(saved && saved.set==="all") saved.set = "europe";   // sauvegardes d'avant les continents
-  const ok = saved && typeof saved==="object" && saved.kind in MODES && saved.set in REGIONS
+  const ok = saved && typeof saved==="object" && saved.kind in ALL_MODES && saved.set in REGIONS
+    && modeOf(saved.kind).ds===dsOf(saved.set)
     && Array.isArray(saved.order) && saved.order.every(id=>byId.has(id));
   if(!ok) return false;
   S = {v:SAVE_VERSION, found:[], skipped:[], errors:0, hint:0, idx:0, ...saved, elapsed:+saved.elapsed||0};
@@ -185,59 +192,91 @@ function save(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify({...S,elapsed
 // ---------- chronomètre : temps cumulé, en pause quand l'onglet est caché ou la partie finie ----------
 let runStart = null;
 const elapsed = () => S.elapsed + (runStart!=null ? performance.now()-runStart : 0);
-const run = () => { if(runStart==null && world && current() && !document.hidden) runStart = performance.now(); };
+const run = () => { if(runStart==null && ready() && current() && !document.hidden) runStart = performance.now(); };
 const pause = () => { if(runStart!=null){ S.elapsed += performance.now()-runStart; runStart = null; } };
 const tick = () => { $("s-time").textContent = fmtT(elapsed()); };
 
 // ---------- carte (D3) ----------
-let feats = [], world = null, zoom, gRoot, projection, path, drawnProj = null;
+// frontières chargées : pays (toujours), départements (à la demande, en choisissant la France)
+const geoData = {pays:null, dep:null};
+const ready = () => !!geoData.pays && !!geoData[dsOf(S.set)];
+// ce qui est dessiné : {geo, item (élément du quiz, ou null pour le décor), alias, path (son geoPath)}
+let drawn = [], zoom, gRoot, projection, drawnProj = null;
 const countryOf = f => byId.get(countryIdOf(f.id, f.properties.name)) || null;
-const featuresOf = c => feats.filter(f=>countryOf(f)===c && !ALIAS[f.id]);
+const featuresOf = c => drawn.filter(d=>d.item===c && !d.alias);
 const GEO = {area:d3.geoArea, centroid:d3.geoCentroid, distance:d3.geoDistance};
-// corps principal du pays (sans l'outre-mer ni les îles lointaines), pour la silhouette et le cadrage
+// corps principal (sans l'outre-mer ni les îles lointaines), pour la silhouette et le cadrage :
+// {shape, path}, path étant le geoPath avec lequel il est dessiné (encart ou carte principale)
 function mainShape(c){
-  const polys = [];
-  for(const f of featuresOf(c)){
-    const g = f.geometry; if(!g) continue;
+  const ds = featuresOf(c), polys = [];
+  for(const d of ds){
+    const g = d.geo.geometry; if(!g) continue;
     polys.push(...(g.type==="Polygon" ? [g.coordinates] : g.type==="MultiPolygon" ? g.coordinates : []));
   }
   const kept = mainPolygons(polys, GEO, c.id);
-  return kept.length ? {type:"Feature",geometry:{type:"MultiPolygon",coordinates:kept}} : null;
+  return kept.length ? {shape:{type:"Feature",geometry:{type:"MultiPolygon",coordinates:kept}}, path:ds[0].path} : null;
 }
 // projection de la région, cadrée sur la carte
-function makeProjection(W,H){
+function makeProjection(W,H, extent = [[16,16],[W-16,H-16]]){
   const P = projOf(S.set);
-  return d3.geoMercator().rotate([-P.lon,0])
-    .fitExtent([[16,16],[W-16,H-16]],{type:"MultiPoint",coordinates:P.points});
+  return d3.geoMercator().rotate([-P.lon,0]).fitExtent(extent,{type:"MultiPoint",coordinates:P.points});
 }
 
-function fill(f){
-  const c = countryOf(f);
+function fill(d){
+  const c = d.item;
   if(!c || !S.order.includes(c.id)) return "var(--far)";
   if(S.found.includes(c.id)) return "var(--sky)";
   if(S.skipped.includes(c.id)) return "var(--skip)";
   return "var(--non)";
 }
 
+// la carte des départements : la métropole sur fond de pays voisins, l'outre-mer en encarts à gauche
+function depLayout(W,H){
+  const gap = 8, iw = Math.min(150, Math.max(70, W*.2)), ih = (H-32-gap*(INSETS.length-1))/INSETS.length;
+  projection = makeProjection(W,H, [[iw+32,16],[W-16,H-16]]);
+  const main = d3.geoPath(projection), depFeats = geoData.dep;
+  const insets = INSETS.map((id,i)=>{
+    const f = depFeats.find(f=>"D"+f.id===id), box = [[16,16+i*(ih+gap)],[16+iw,16+i*(ih+gap)+ih]];
+    const pr = d3.geoMercator().fitExtent([[box[0][0]+6,box[0][1]+6],[box[1][0]-6,box[1][1]-6]],f);
+    return {box, d:{geo:f, item:byId.get(id), path:d3.geoPath(pr)}};
+  });
+  return {
+    path: main, boxes: insets.map(x=>x.box),
+    drawn: [
+      ...geoData.pays.map(f=>({geo:f, item:null, path:main})),   // décor : les pays voisins
+      ...depFeats.filter(f=>!INSETS.includes("D"+f.id)).map(f=>({geo:f, item:byId.get("D"+f.id), path:main})),
+      ...insets.map(x=>x.d),
+    ],
+  };
+}
 function drawMap(){
-  if(!world) return;
-  const W = fig.clientWidth, H = fig.clientHeight;
-  projection = makeProjection(W,H);
+  if(!ready()) return;
+  const W = fig.clientWidth, H = fig.clientHeight, dep = dsOf(S.set)==="dep";
+  let path, boxes = [];
+  if(dep) ({path, boxes, drawn} = depLayout(W,H));
+  else {
+    projection = makeProjection(W,H); path = d3.geoPath(projection);
+    drawn = geoData.pays.map(f=>({geo:f, item:countryOf(f), alias:!!ALIAS[f.id], path}));
+  }
   drawnProj = projOf(S.set);
-  path = d3.geoPath(projection);
   svg.selectAll("*").remove();
   gRoot = svg.append("g");
-  gRoot.append("path").attr("class","grat").attr("d",path(d3.geoGraticule().step([10,10])()));
-  gRoot.selectAll("path.land").data(feats).join("path").attr("class","land").attr("d",path)
-    .on("pointermove",(e,f)=>{
-      const c = countryOf(f);
+  gRoot.append("path").attr("class","grat").attr("d",path(d3.geoGraticule().step(dep?[2,2]:[10,10])()));
+  gRoot.selectAll("rect.inset").data(boxes).join("rect").attr("class","inset")
+    .attr("x",b=>b[0][0]).attr("y",b=>b[0][1]).attr("width",b=>b[1][0]-b[0][0]).attr("height",b=>b[1][1]-b[0][1]);
+  gRoot.selectAll("path.land").data(drawn).join("path").attr("class",d=>d.item||!dep?"land":"land ctx").attr("d",d=>d.path(d.geo))
+    .on("pointermove",(e,d)=>{
+      const c = d.item;
       const known = c && (S.found.includes(c.id)||S.skipped.includes(c.id));
       if(!known){ tip.style.opacity=0; return; }
       const [x,y] = d3.pointer(e,fig);
-      tip.textContent = `${c.name} · ${c.cap}`; tip.style.left=x+"px"; tip.style.top=y+"px"; tip.style.opacity=1;
+      tip.textContent = tipOf(c); tip.style.left=x+"px"; tip.style.top=y+"px"; tip.style.opacity=1;
     })
     .on("pointerleave",()=>tip.style.opacity=0)
-    .on("click",(e,f)=>pick(f,e.currentTarget));
+    .on("click",(e,d)=>pick(d,e.currentTarget));
+  // les encarts couvrent le décor (pays voisins), les départements passent au-dessus
+  gRoot.selectAll("rect.inset").raise();
+  gRoot.selectAll("path.land:not(.ctx)").raise();
   zoom = d3.zoom().scaleExtent([1,60]).translateExtent([[-W,-H],[2*W,2*H]])
     .on("zoom",e=>{ gRoot.attr("transform",e.transform); tip.style.opacity=0; gRoot.select("circle.ring").attr("r",d=>ringRadius(d,e.transform.k)); });
   svg.call(zoom).on("dblclick.zoom",null);
@@ -248,11 +287,12 @@ function drawMap(){
 function paintMap(){
   if(!gRoot) return;
   const cur = current(), show = cur && mode().showTarget(S.hint);
-  gRoot.selectAll("path.land").attr("fill",fill).classed("target",f=>show && countryOf(f)===cur).classed("dot",false);
+  gRoot.selectAll("path.land").attr("fill",fill).classed("target",d=>show && d.item===cur).classed("dot",false);
   gRoot.selectAll("path.target").raise();
   gRoot.selectAll("circle.ring").remove();
-  const shape = show && mainShape(cur);
-  if(!shape) return;
+  const main = show && mainShape(cur);
+  if(!main) return;
+  const {shape, path} = main;
   const [[x0,y0],[x1,y1]] = path.bounds(shape);
   // petit pays, ou archipel étendu fait d'îles minuscules (Kiribati, îles Marshall…) : on l'entoure
   const k = d3.zoomTransform(svg.node()).k;
@@ -273,11 +313,13 @@ function focusTarget(dur=750){
   const cur = current();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!cur || !mode().zoomToTarget(S.hint)){ svg.transition().duration(reduce?0:dur).call(zoom.transform,d3.zoomIdentity); return; }
-  const shape = mainShape(cur); if(!shape) return;
+  const main = mainShape(cur); if(!main) return;
+  // un département d'outre-mer remplit déjà son encart : zoomer dessus masquerait la carte
+  if(INSETS.includes(cur.id)){ svg.transition().duration(reduce?0:dur).call(zoom.transform,d3.zoomIdentity).on("end",paintMap); return; }
   const W = fig.clientWidth, H = fig.clientHeight, crop = cropFor(S.set, cur.id);
   let x0,y0,x1,y1;
   if(crop){ const p=crop.map(projection); [x0,x1]=d3.extent(p,d=>d[0]); [y0,y1]=d3.extent(p,d=>d[1]); }
-  else [[x0,y0],[x1,y1]] = path.bounds(shape);
+  else [[x0,y0],[x1,y1]] = main.path.bounds(main.shape);
   // zoom modéré : le pays reste entouré de ses voisins
   const k = Math.max(mode().minZoom, Math.min(2.5, 0.18/Math.max((x1-x0)/W,(y1-y0)/H)));
   const t = d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
@@ -287,7 +329,7 @@ function focusTarget(dur=750){
 // ---------- calques des modes Formes et Drapeaux ----------
 function drawShape(cur){
   const sh = d3.select("#shape"); sh.selectAll("*").remove();
-  const geo = cur && world && mainShape(cur); if(!geo) return;
+  const geo = cur && ready() && mainShape(cur)?.shape; if(!geo) return;
   const W = fig.clientWidth, H = fig.clientHeight, pad = Math.max(24, Math.min(W,H)*.1);
   const [cx,cy] = d3.geoCentroid(geo);
   const pr = d3.geoAzimuthalEqualArea().rotate([-cx,-cy]).fitExtent([[pad,pad],[W-pad,H-pad]],geo);
@@ -315,7 +357,13 @@ function renderView(){
 }
 
 // ---------- panneau ----------
+// boutons de mode, générés depuis la table des modes de la région
 function renderModeButtons(){
+  const kinds = Object.keys(modesOf(S.set));
+  if($("kinds").dataset.ds!==dsOf(S.set)){
+    $("kinds").dataset.ds = dsOf(S.set);
+    $("kinds").innerHTML = kinds.map(k=>`<button id="kind-${k}" data-kind="${k}" aria-pressed="false">${modeOf(k).label}</button>`).join("");
+  }
   for(const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", b.dataset.kind===S.kind);
   const sel = $("region");
   sel.innerHTML = Object.entries(REGIONS).map(([k,R])=>`<option value="${k}">${R.label} (${poolFor(k,S.kind).length})</option>`).join("");
@@ -358,7 +406,8 @@ function feedback(text,kind){ const fb=$("fb"); fb.textContent=text; fb.classNam
 // ---------- actions ----------
 function start(){
   save(); tick(); run(); feedback("","info"); $("answer").value="";
-  if(world && drawnProj!==projOf(S.set)) drawMap(); else { render(); focusTarget(); }
+  if(!ready()){ render(); loadData(); }
+  else if(drawnProj!==projOf(S.set)) drawMap(); else { render(); focusTarget(); }
 }
 
 function next(){
@@ -388,10 +437,10 @@ function submit(e){
 }
 
 // mode Localiser : le joueur clique un pays sur la carte (un glisser pour déplacer la carte n'est pas un clic)
-function pick(f, el){
+function pick(d, el){
   const cur = current();
   if(!cur || mode().input!=="click") return;
-  const c = countryOf(f); if(!c) return;
+  const c = d.item; if(!c) return;
   const M = mode();
   if(c===cur){
     S.found.push(cur.id);
@@ -422,16 +471,29 @@ function skip(){
 }
 
 // ---------- démarrage ----------
-async function load(){
-  const res = await fetch("countries.json");
+const SOURCES = {pays: ["countries.json","countries"], dep: ["departements.json","departements"]};
+async function fetchTopo([url, object]){
+  const res = await fetch(url);
   if(!res.ok) throw new Error("HTTP "+res.status);
   const reader = res.body.getReader(); const chunks=[]; let n=0;
   for(;;){ const {done,value} = await reader.read(); if(done) break; chunks.push(value); n+=value.length; $("load").textContent = `Chargement des frontières… ${Math.round(n/1024)} Ko`; }
-  world = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
-  feats = topojson.feature(world, world.objects.countries).features.filter(f=>f.id!=="010");
-  $("load").remove();
-  drawMap();
-  run();
+  const topo = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+  return topojson.feature(topo, topo.objects[object]).features;
+}
+// charge ce qui manque pour la région en cours (les pays servent aussi de décor aux départements)
+let loading = null;
+function loadData(){
+  if(loading) return loading;
+  $("load").hidden = false; $("load").textContent = "Chargement des frontières…";
+  loading = (async()=>{
+    for(const ds of ["pays", dsOf(S.set)]) if(!geoData[ds]) geoData[ds] = await fetchTopo(SOURCES[ds]);
+  })().then(()=>{
+    loading = null;
+    if(!ready()) return loadData();   // la région a changé pendant le chargement
+    $("load").hidden = true;
+    drawMap(); run();
+  }, err=>{ loading = null; $("load").textContent = "Impossible de charger les frontières ("+err.message+")."; });
+  return loading;
 }
 
 // reprend la partie en cours (rechargement à chaud, sinon localStorage), ou en démarre une
@@ -444,12 +506,9 @@ function boot(data){
   let lastW = 0;
   const ro = new ResizeObserver(()=>{ if(Math.abs(fig.clientWidth-lastW)>2){ lastW=fig.clientWidth; drawMap(); } });
   ro.observe(fig);
-  load().catch(err=>{ $("load").textContent = "Impossible de charger les frontières ("+err.message+")."; });
+  loadData();
 }
 
-// boutons de mode, générés depuis MODES
-$("kinds").innerHTML = Object.entries(MODES)
-  .map(([k,m])=>`<button id="kind-${k}" data-kind="${k}" aria-pressed="false">${m.label}</button>`).join("");
 $("kinds").addEventListener("click",e=>{ const k = e.target.closest("[data-kind]")?.dataset.kind; if(k && k!==S.kind){ newGame(undefined,k); start(); } });
 $("region").addEventListener("change",e=>{ const s = e.target.value; if(s in REGIONS && s!==S.set){ newGame(s); start(); } });
 $("form").addEventListener("submit",submit);
