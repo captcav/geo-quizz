@@ -111,6 +111,11 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 
 **`index.html`** : l'interface. Elle lit `modeOf(S.kind)` et ne teste jamais le mode.
 
+La page occupe la hauteur de l'écran sans défiler : une barre en haut (région, modes), puis la
+carte et le panneau de jeu côte à côte ; les règles et les crédits sont repliés en bas du
+panneau. Sous 860 px de large, la page défile : la carte en haut, puis le panneau, dont le
+champ de réponse reste visible en bas de l'écran.
+
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
 - `loadData()` charge les frontières qui manquent pour la région (départements et États-Unis à

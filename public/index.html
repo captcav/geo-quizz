@@ -18,15 +18,16 @@
 :root{color-scheme:dark;--bg:#0a2540;--sea:#0d2c4c;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--non:#3f6488;--far:#16395d;--pink:#ff5c8a;--skip:#ffb36b;--ok:#7ee0a3;--line:rgba(143,211,255,.22)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
+/* une page d'application : barre du haut, puis la carte et le panneau sur toute la hauteur de l'écran, sans défilement */
+body{display:flex;flex-direction:column;height:max(100dvh,560px);overflow:hidden}
 body{font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
-header{padding-bottom:0}
-h1{font-weight:300;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
-.lead{margin:0;color:var(--mute);max-width:62ch}
-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"set ." "fig side";gap:12px 24px;max-width:1400px;align-items:start}
-.fig{grid-area:fig}
-aside{grid-area:side}
-.fig{position:relative;min-height:420px;height:min(74vh,720px);background:var(--sea);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:10px max(2vw,16px);background:#081f37;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+.topbar .seg{margin-left:auto}
+main{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,380px);gap:20px;padding:28px max(2vw,16px)}
+h1{font-weight:300;font-size:clamp(26px,2.4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.lead{margin:0;color:var(--mute);font-size:14px}
+.fig{position:relative;height:100%;min-height:0;background:var(--sea);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 #shape{background:var(--sea);cursor:default}
 #shape .sil{fill:var(--pink);stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
@@ -52,24 +53,24 @@ button{font:inherit;color:var(--ink);background:rgba(10,37,64,.85);border:1px so
 button:hover{border-color:var(--sky)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .tools button{font-size:20px;line-height:1;padding:0}
-aside{display:flex;flex-direction:column;gap:16px}
+/* le panneau défile seul : la marge intérieure laisse la place aux contours de focus (4 px), sans rien décaler */
+aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding:4px;margin:-4px}
 .seg{display:flex;flex-wrap:wrap}
-.seg button{flex:1 1 auto;white-space:nowrap;padding:0 6px}
-@media(max-width:420px){.seg button{font-size:13px;padding:0 4px}}
-.mapcol{display:contents}
-.region{grid-area:set;display:flex;align-items:center;gap:10px}
-.region label{color:var(--mute);font-size:15px}
-.region select{font:inherit;font-size:16px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 36px 0 12px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sky) 50%),linear-gradient(135deg,var(--sky) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;cursor:pointer;max-width:100%}
+.seg button{flex:1 1 auto;white-space:nowrap;padding:0 18px}
+@media(max-width:860px){.seg button{padding:0 8px}}
+@media(max-width:420px){.seg button{font-size:14px;padding:0 4px}}
+.region{display:flex;align-items:center;gap:10px}
+.region select{font:inherit;font-size:16px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;min-height:46px;padding:0 36px 0 12px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sky) 50%),linear-gradient(135deg,var(--sky) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;cursor:pointer;max-width:100%}
 .region select:hover{background-color:#1c4670}
 .region select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
-.seg button{border-radius:0;font-size:14px}
+.seg button{border-radius:0;font-size:16px;min-height:46px}
 .seg button{margin:0 -1px -1px 0}
 .seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
 .seg button:hover{border-color:var(--line);background:#1c4670}
 .seg button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700}
 .seg button[aria-pressed=true]:hover{background:#b3e3ff}
 .q{border-top:3px solid var(--pink);padding-top:12px}
-.q h2{font-weight:300;font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+.q h2{font-weight:300;font-size:clamp(24px,2.4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
 form{display:flex;gap:8px}
 input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:48px}
 .submit{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
@@ -90,23 +91,31 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
 .end h2{margin:0 0 6px;font-weight:300;font-size:32px;line-height:1.1}
 .end p{margin:0 0 12px;color:var(--mute)}
 .missed{font-size:14px;color:var(--mute);margin:0}
-footer{font-size:13px;color:var(--mute);padding-top:0}
-footer a{color:var(--sky)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"set" "fig" "side";row-gap:16px}.fig{height:52vh;min-height:320px}}
+.credits{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.credits summary{cursor:pointer;color:var(--sky);min-height:24px}
+.credits p{margin:8px 0 0}
+.credits a{color:var(--sky)}
+/* téléphone et tablette : la page défile ; la carte en haut, le champ de réponse reste visible en bas de l'écran */
+@media(max-width:860px){
+  body{display:block;height:auto;overflow:visible}
+  .topbar .seg{margin-left:0;width:100%}
+  main{display:flex;flex-direction:column;gap:14px;padding:12px max(2vw,12px)}
+  .fig{height:min(52dvh,480px);min-height:300px}
+  aside{overflow:visible;padding:0;margin:0}
+  .q form{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:8px 0;margin:-8px 0}
+}
 @media(prefers-reduced-motion:reduce){.land{transition:none}.target{animation:none}.shake{animation:none}}
 </style>
 </head>
 <body>
-<header class="band">
-  <h1 id="title">Quel est ce pays ?</h1>
-  <p class="lead" id="lead">Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.</p>
-</header>
-<main class="band">
-  <div class="mapcol">
+<header class="topbar">
+  <div class="brand"><img src="favicon.svg" alt="" width="26" height="26">Geo-quizz</div>
   <div class="region">
-    <label for="region">Région</label>
-    <select id="region"></select>
+    <select id="region" aria-label="Région"></select>
   </div>
+  <div class="seg" role="group" aria-label="Que faut-il deviner ?" id="kinds"></div>
+</header>
+<main>
   <div class="fig" id="fig">
     <div class="load" id="load">Chargement des frontières…</div>
     <svg id="map" role="img" aria-label="Carte, ce qu'il faut deviner est en rose"></svg>
@@ -120,9 +129,11 @@ footer a{color:var(--sky)}
     </div>
     <div class="end" id="end" hidden></div>
   </div>
-  </div>
   <aside>
-    <div class="seg" role="group" aria-label="Que faut-il deviner ?" id="kinds"></div>
+    <div class="intro">
+      <h1 id="title">Quel est ce pays ?</h1>
+      <p class="lead" id="lead">Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.</p>
+    </div>
     <section class="q">
       <h2 id="prompt">Quel est ce pays ?</h2>
       <p class="sub" id="sub" hidden></p>
@@ -150,11 +161,13 @@ footer a{color:var(--sky)}
       <span><i style="background:var(--skip)"></i>Passé</span>
       <span><i style="background:var(--non)"></i>À venir</span>
     </div>
+    <details class="credits">
+      <summary>Règles, sources et licences</summary>
+      <p>Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale. Départements : tracés <a href="licenses/ign-admin-express.txt">IGN Admin Express COG 2018</a> via <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence ouverte), simplifiés pour ce jeu ; l'outre-mer est en encarts, à gauche de la métropole. États-Unis : tracés du Census Bureau (domaine public) via <a href="https://github.com/topojson/us-atlas">us-atlas 3.0.1</a> (<a href="licenses/us-atlas.txt">licence</a>), simplifiés pour ce jeu ; noms en français, l'anglais est accepté ; l'Alaska, Hawaï et les territoires (Porto Rico, îles Vierges, Guam, Mariannes du Nord, Samoa américaines) sont en encarts, sous la carte.</p>
+    </details>
   </aside>
 </main>
-<footer class="band">
-  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale. Départements : tracés <a href="licenses/ign-admin-express.txt">IGN Admin Express COG 2018</a> via <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence ouverte), simplifiés pour ce jeu ; l'outre-mer est en encarts, à gauche de la métropole. États-Unis : tracés du Census Bureau (domaine public) via <a href="https://github.com/topojson/us-atlas">us-atlas 3.0.1</a> (<a href="licenses/us-atlas.txt">licence</a>), simplifiés pour ce jeu ; noms en français, l'anglais est accepté ; l'Alaska, Hawaï et les territoires (Porto Rico, îles Vierges, Guam, Mariannes du Nord, Samoa américaines) sont en encarts, sous la carte.
-</footer>
+
 
 <script src="lib.js"></script>
 <script src="data.js"></script>

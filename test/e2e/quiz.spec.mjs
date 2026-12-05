@@ -33,17 +33,24 @@ const current = page => page.evaluate(() => window.__geoQuiz.current());
 
 // Le pays à deviner est-il visible au premier plan quelque part sur la carte ?
 // Balaye une grille de points sur la carte : si un calque le recouvre, aucun point ne le touche.
-// (Le centre de son rectangle ne suffit pas : la France des données inclut l'outre-mer.)
+// (Le centre de son rectangle ne suffit pas toujours : la France des données inclut l'outre-mer.)
+// On réessaie jusqu'à 4 s : sous la charge des tests en parallèle, l'animation de zoom peut finir tard.
 async function targetIsOnTop(page) {
-  await page.waitForTimeout(900); // fin de l'animation de zoom
-  return page.evaluate(() => {
+  const found = () => page.evaluate(() => {
     const f = document.getElementById("fig").getBoundingClientRect();
     const bottom = Math.min(f.bottom, innerHeight);
+    // les micro-États (Vatican, Monaco) font 1 ou 2 px : la grille les rate, on teste aussi leur centre
+    for (const t of document.querySelectorAll("path.target")) {
+      const r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x > f.left && x < f.right && y > f.top && y < bottom && document.elementFromPoint(x, y) === t) return true;
+    }
     for (let x = f.left + 4; x < f.right; x += 12)
       for (let y = f.top + 4; y < bottom; y += 12)
         if (document.elementFromPoint(x, y)?.classList.contains("target")) return true;
     return false;
   });
+  for (const t0 = Date.now(); Date.now() - t0 < 4000; await page.waitForTimeout(200)) if (await found()) return true;
+  return found();
 }
 
 test("la page se charge sans erreur et le chronomètre tourne", async ({ page }) => {
