@@ -44,18 +44,6 @@ function lev(a,b){
     d[i][j] = Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
   return d[a.length][b.length];
 }
-function check(guess,c,kind){
-  const g = norm(guess); if(!g) return "empty";
-  const exact = (kind==="cap"?caps:names).get(g);
-  if(exact===c) return "ok";
-  if(exact) return "other";
-  if(kind==="cap" && names.has(g)) return "country";
-  for(const n of kind==="cap" ? [c.cap,...c.capAlt] : [c.name,...c.alt]){
-    const t = norm(n), tol = t.length>=10?2:t.length>=5?1:0;
-    if(lev(g,t)<=tol) return "typo";
-  }
-  return "bad";
-}
 
 // entités sans id numérique dans Natural Earth : le Kosovo, et le nord de Chypre rattaché à Chypre
 const BY_NAME = {"Kosovo":"XK","N. Cyprus":"196"};
@@ -68,7 +56,83 @@ function countryIdOf(id, name){
 
 // micro-États exclus des formes : à cette échelle ce ne sont que des points
 const TINY = ["336","492","674"];
-const poolFor = (set,kind) => C.filter(c=>(set==="all"||c.eu) && !(kind==="shape" && TINY.includes(c.id))).map(c=>c.id);
+
+// Les modes de jeu. Tout ce qui distingue un mode est ici ; le reste du code ne teste jamais le mode.
+//   view       ce que montre le cadre : "map" (pays en rose), "shape" (silhouette), "flag" (drapeau)
+//   excludes   pays retirés de la série
+//   answers    réponses acceptées pour un pays ; lookup : table où reconnaître une autre réponse exacte
+//   wrongType  message si l'on tape un nom de pays alors qu'on attend autre chose (sinon null)
+//   prompt/sub texte de la question (sub : ligne sous la question, ou null), i et n comptés à partir de 1
+//   hints      indices successifs ; reveal : la réponse montrée par « Passer »
+const capGivesName = c => norm(c.cap).includes(norm(c.name));
+const askCountry = {
+  view: "map", excludes: [],
+  placeholder: "Nom du pays",
+  answers: c => [c.name, ...c.alt], lookup: "names", wrongType: null,
+  sub: () => null,
+  ok: c => `Oui, c'est ${c.name}`,
+  other: o => `Non, ce n'est pas ${o.name}.`,
+  empty: "Tapez un nom de pays.",
+  reveal: c => c.name,
+  // la capitale sert d'indice, sauf si elle contient le nom du pays (Luxembourg, Andorre-la-Vieille…)
+  hints: [
+    c => capGivesName(c) ? `son nom commence par « ${c.name.slice(0,1)} »` : `sa capitale est ${c.cap}`,
+    c => capGivesName(c) ? `son nom commence par « ${c.name.slice(0,3)} »` : `sa capitale est ${c.cap}, son nom commence par « ${c.name.slice(0,2)} »`,
+  ],
+  foundLabel: "pays trouvés",
+  missed: c => c.name,
+};
+const MODES = {
+  pays: { ...askCountry, label: "Pays",
+    title: "Quel est ce pays ?",
+    lead: "Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (c,i,n) => `Pays ${i} sur ${n}` },
+  cap: { ...askCountry, label: "Capitales",
+    title: "Quelle est cette capitale ?",
+    lead: "Un pays s'allume en rose : tapez le nom de sa capitale en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    placeholder: "Nom de la capitale",
+    answers: c => [c.cap, ...c.capAlt], lookup: "caps",
+    wrongType: "C'est un nom de pays : on cherche sa capitale.",
+    prompt: c => c.name,
+    sub: (c,i,n) => `Quelle est sa capitale ? (${i} sur ${n})`,
+    ok: c => `Oui, la capitale de ${c.name} est ${c.cap}`,
+    other: o => `Non, ${o.cap} est la capitale de ${o.name}.`,
+    empty: "Tapez un nom de capitale.",
+    reveal: c => c.cap,
+    hints: [c => `elle commence par « ${c.cap.slice(0,1)} »`, c => `elle commence par « ${c.cap.slice(0,3)} »`],
+    foundLabel: "capitales trouvées",
+    missed: c => `${c.cap} (${c.name})` },
+  shape: { ...askCountry, label: "Formes", view: "shape", excludes: TINY,
+    title: "À qui est cette forme ?",
+    lead: "La forme d'un pays s'affiche seule, sans ses voisins : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (c,i,n) => `Forme ${i} sur ${n}` },
+  flag: { ...askCountry, label: "Drapeaux", view: "flag",
+    title: "À qui est ce drapeau ?",
+    lead: "Un drapeau s'affiche : tapez le nom du pays en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (c,i,n) => `Drapeau ${i} sur ${n}` },
+};
+const LOOKUP = { names, caps };
+const modeOf = kind => MODES[kind] || MODES.pays;
+
+// Résultat : "empty", "ok", "typo" (acceptée avec une faute), "other" (réponse exacte d'un autre pays),
+// "country" (nom de pays alors que le mode attend autre chose), "bad".
+function check(guess,c,kind){
+  const M = modeOf(kind), g = norm(guess);
+  if(!g) return "empty";
+  const exact = LOOKUP[M.lookup].get(g);
+  if(exact===c) return "ok";
+  if(exact) return "other";
+  if(M.wrongType && names.has(g)) return "country";
+  for(const n of M.answers(c)){
+    const t = norm(n), tol = t.length>=10?2:t.length>=5?1:0;
+    if(lev(g,t)<=tol) return "typo";
+  }
+  return "bad";
+}
+// l'autre pays dont la réponse exacte a été tapée (pour « Non, ce n'est pas … »)
+const otherOf = (guess,kind) => LOOKUP[modeOf(kind).lookup].get(norm(guess)) || null;
+
+const poolFor = (set,kind) => { const ex = modeOf(kind).excludes; return C.filter(c=>(set==="all"||c.eu) && !ex.includes(c.id)).map(c=>c.id); };
 
 // silhouette : garde un polygone (par son centroïde) s'il est en Europe ; tout pour la Russie.
 // Retire l'outre-mer, les Açores, Madère, les Canaries, le Svalbard ; garde l'Islande.
@@ -78,6 +142,6 @@ function keepPolygon(countryId, lon, lat){
 
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
-const api = {C,byId,CAPALT,ISO2,ALIAS,BY_NAME,CROP,TINY,names,caps,norm,lev,check,poolFor,countryIdOf,keepPolygon,fmtT};
+const api = {C,byId,CAPALT,ISO2,ALIAS,BY_NAME,CROP,TINY,MODES,names,caps,norm,lev,check,otherOf,poolFor,countryIdOf,keepPolygon,fmtT};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);

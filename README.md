@@ -49,12 +49,26 @@ python3 -m http.server 8000
 
 ### Organisation du code
 
-- `C` (dans `core.js`) est le tableau des pays : id ISO numérique, nom, capitale, UE, noms alternatifs. Il est
+**`core.js`** : données et logique pure, sans DOM.
+
+- `C` : le tableau des pays (id ISO numérique, nom, capitale, UE, noms alternatifs). Il est
   complété par `CAPALT` (autres noms des capitales) et `ISO2` (fichier du drapeau).
-- `S` contient l'état de la partie (mode, série, ordre, trouvés, passés, erreurs, temps).
-- `check()` (dans `core.js`) normalise la saisie et la compare aux noms acceptés.
-- `paint()` colore la carte, `ui()` met à jour le panneau, `drawShape()` / `drawFlag()`
-  affichent le calque des modes Formes et Drapeaux.
+- `MODES` : la table des modes de jeu. Chaque mode déclare tout ce qui le distingue : textes,
+  vue (`map`, `shape` ou `flag`), pays exclus, réponses acceptées, messages, indices, réponse
+  révélée.
+- `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
+
+**`index.html`** : l'interface. Elle lit `MODES[S.kind]` et ne teste jamais le mode.
+
+- `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
+- `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
+- `renderView()` : le seul aiguillage d'affichage. La carte reste dessous ; le calque de la
+  silhouette ou du drapeau la couvre selon la vue du mode.
+- `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
+
+**Ajouter un mode** : ajouter une entrée à `MODES`. Le bouton est généré automatiquement et
+les tests de `test/unit/modes.test.mjs` vérifient qu'il est complet. Un mode avec une nouvelle
+vue demande aussi son dessin dans `renderView()`.
 
 Deux entités n'ont pas d'id numérique dans les données de frontières : elles sont reconnues
 par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, et le nord de Chypre
@@ -69,7 +83,7 @@ npm run test:unit    # tests unitaires (node --test), sans navigateur
 npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome installé)
 ```
 
-- `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), cohérence des données
+- `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, séries) et silhouettes calculées sur les vraies frontières
   (Chypre entière, outre-mer retiré…).
 - `test/e2e/` : joue une partie dans chacun des 4 modes. Les tests vérifient que le pays à
