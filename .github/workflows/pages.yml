@@ -19,10 +19,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Fichiers générés à jour
@@ -32,7 +32,7 @@ jobs:
       - run: npm run test:e2e
       - name: Rapport en cas d'échec
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: test-results/
@@ -49,8 +49,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
       # Pages fait garder les fichiers 10 min par le navigateur : sans numéro de version, une
       # nouvelle index.html peut tourner avec l'ancien core.js resté en cache. On suffixe donc
       # les scripts (dans index.html) et les fichiers de frontières (dans DATASETS de core.js) par le
@@ -61,8 +61,8 @@ jobs:
           sed -i -E 's#file:"([a-z-]+)\.json"#file:"\1.json?v=${{ github.sha }}"#g' public/core.js
           test "$(grep -o '?v=${{ github.sha }}"' public/index.html | wc -l)" -eq 3
           test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 3
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
