@@ -100,9 +100,15 @@ et pays à deviner) pour que les tests sachent quoi répondre.
 
 ## Publication
 
-Le quiz est publié comme artifact Claude. Le dossier `jeu/` est publié tel quel, JSON et
-drapeaux compris, parce que la page ne peut charger que ses propres fichiers et quelques CDN.
+**GitHub Pages** : https://captcav.github.io/geo-quizz/
 
+À chaque push sur `main`, le workflow `.github/workflows/pages.yml` lance les tests unitaires
+et de bout en bout, puis publie le dossier `jeu/` s'ils passent. Si un test échoue, rien
+n'est publié et la version en ligne reste la précédente. Les pull requests sont testées mais
+pas publiées.
+
+**Artifact Claude** : le dossier `jeu/` y est aussi publié tel quel, JSON et drapeaux compris,
+parce que la page ne peut charger que ses propres fichiers et quelques CDN.
 https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
 
 ## Sources et licences
