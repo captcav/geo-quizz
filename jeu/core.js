@@ -64,9 +64,13 @@ const TINY = ["336","492","674"];
 //   wrongType  message si l'on tape un nom de pays alors qu'on attend autre chose (sinon null)
 //   prompt/sub texte de la question (sub : ligne sous la question, ou null), i et n comptés à partir de 1
 //   hints      indices successifs ; reveal : la réponse montrée par « Passer »
+//   input      "text" (on tape la réponse) ou "click" (on clique le pays sur la carte)
+//   showTarget(h)   le pays à deviner est-il en rose, après h indices ?
+//   zoomToTarget(h) la carte se rapproche-t-elle de lui, après h indices ? minZoom : zoom minimal alors
 const capGivesName = c => norm(c.cap).includes(norm(c.name));
 const askCountry = {
-  view: "map", excludes: [],
+  view: "map", excludes: [], input: "text",
+  showTarget: () => true, zoomToTarget: () => true, minZoom: 1,
   placeholder: "Nom du pays",
   answers: c => [c.name, ...c.alt], lookup: "names", wrongType: null,
   sub: () => null,
@@ -110,6 +114,15 @@ const MODES = {
     title: "À qui est ce drapeau ?",
     lead: "Un drapeau s'affiche : tapez le nom du pays en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Drapeau ${i} sur ${n}` },
+  where: { ...askCountry, label: "Localiser", input: "click", excludes: TINY,
+    showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
+    title: "Où est ce pays ?",
+    lead: "Un nom de pays s'affiche : cliquez sur ce pays sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: c => c.name,
+    sub: (c,i,n) => `Cliquez sur ce pays sur la carte (${i} sur ${n})`,
+    ok: c => `Oui, c'est bien ${c.name}`,
+    other: o => `Non, ça c'est ${o.name}.`,
+    hints: [() => "la carte se rapproche de sa région", () => "il clignote en rose sur la carte"] },
 };
 const LOOKUP = { names, caps };
 const modeOf = kind => MODES[kind] || MODES.pays;

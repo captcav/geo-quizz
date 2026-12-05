@@ -6,15 +6,19 @@ import core from "../../jeu/core.js";
 const { C, byId, MODES, check, otherOf, poolFor } = core;
 const FR = byId.get("250"), DE = byId.get("276");
 
-test("les 4 modes, dans l'ordre des boutons", () => {
-  assert.deepEqual(Object.keys(MODES), ["pays", "cap", "shape", "flag"]);
-  assert.deepEqual(Object.values(MODES).map(m => m.label), ["Pays", "Capitales", "Formes", "Drapeaux"]);
+test("les 5 modes, dans l'ordre des boutons", () => {
+  assert.deepEqual(Object.keys(MODES), ["pays", "cap", "shape", "flag", "where"]);
+  assert.deepEqual(Object.values(MODES).map(m => m.label), ["Pays", "Capitales", "Formes", "Drapeaux", "Localiser"]);
 });
 
 for (const [kind, M] of Object.entries(MODES)) {
   test(`mode ${kind} : tous les champs sont présents et du bon type`, () => {
     for (const k of ["label", "title", "lead", "placeholder", "empty", "foundLabel"]) assert.equal(typeof M[k], "string", k);
-    for (const k of ["answers", "prompt", "sub", "ok", "other", "reveal", "missed"]) assert.equal(typeof M[k], "function", k);
+    for (const k of ["answers", "prompt", "sub", "ok", "other", "reveal", "missed", "showTarget", "zoomToTarget"]) assert.equal(typeof M[k], "function", k);
+    assert.ok(["text", "click"].includes(M.input), "input");
+    assert.ok(M.minZoom >= 1 && M.minZoom <= 2.5, "minZoom (le zoom est plafonné à 2,5)");
+    // on ne clique que sur la carte
+    if (M.input === "click") assert.equal(M.view, "map");
     assert.ok(["map", "shape", "flag"].includes(M.view), "view");
     assert.ok(["names", "caps"].includes(M.lookup), "lookup");
     assert.ok(M.wrongType === null || typeof M.wrongType === "string", "wrongType");
@@ -49,6 +53,19 @@ for (const [kind, M] of Object.entries(MODES)) {
 test("seul le mode Capitales signale un nom de pays tapé par erreur", () => {
   assert.equal(check("France", FR, "cap"), "country");
   for (const kind of ["pays", "shape", "flag"]) assert.equal(MODES[kind].wrongType, null);
+});
+
+test("modes à saisie : le pays est montré tout de suite ; Localiser : seulement après 2 indices", () => {
+  for (const kind of ["pays", "cap"]) {
+    assert.equal(MODES[kind].showTarget(0), true);
+    assert.equal(MODES[kind].zoomToTarget(0), true);
+  }
+  const W = MODES.where;
+  assert.deepEqual([0, 1, 2].map(W.showTarget), [false, false, true]);
+  assert.deepEqual([0, 1, 2].map(W.zoomToTarget), [false, true, true]);
+  assert.equal(W.hints.length, 2);
+  // micro-États exclus : impossibles à cliquer à cette échelle
+  assert.equal(poolFor("all", "where").length, 44);
 });
 
 test("otherOf retrouve le pays d'une réponse exacte d'un autre pays", () => {

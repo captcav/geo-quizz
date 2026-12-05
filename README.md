@@ -6,7 +6,7 @@ Une page web statique en D3.js : pas de serveur, pas de build, rien à installer
 ## Contenu
 
 ```
-jeu/      le quiz : 4 modes (Pays, Capitales, Formes, Drapeaux)
+jeu/      le quiz : 5 modes (Pays, Capitales, Formes, Drapeaux, Localiser)
 ```
 
 Le dossier `jeu/` est autonome :
@@ -37,9 +37,12 @@ python3 -m http.server 8000
 | Capitales | le pays en rose et son nom | sa capitale |
 | Formes | la silhouette seule du pays | son nom |
 | Drapeaux | le drapeau | le nom du pays |
+| Localiser | le nom d'un pays | on clique ce pays sur la carte |
 
-- **Séries :** toute l'Europe (47 pays) ou l'Union européenne (27). Le mode Formes exclut
-  le Vatican, Monaco et Saint-Marin, trop petits à cette échelle.
+- **Séries :** toute l'Europe (47 pays) ou l'Union européenne (27). Les modes Formes et
+  Localiser excluent le Vatican, Monaco et Saint-Marin, trop petits à cette échelle.
+- **Localiser :** aucun pays n'est en rose et la carte reste en vue d'ensemble. Le 1er indice
+  rapproche la carte de la région, le 2e fait clignoter le pays.
 - **Saisie tolérante :** les accents, majuscules, tirets et articles sont ignorés, une petite
   faute de frappe est acceptée (distance de Levenshtein), et les noms courants ou locaux sont
   reconnus (Hollande, Kiev, Wien…).
@@ -86,7 +89,7 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, séries) et silhouettes calculées sur les vraies frontières
   (Chypre entière, outre-mer retiré…).
-- `test/e2e/` : joue une partie dans chacun des 4 modes. Les tests vérifient que le pays à
+- `test/e2e/` : joue une partie dans chacun des 5 modes. Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
   sur téléphone.

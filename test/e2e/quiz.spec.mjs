@@ -182,9 +182,79 @@ test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", asy
 test("aucun défilement horizontal sur téléphone, dans chaque mode", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await open(page);
-  for (const kind of ["pays", "cap", "shape", "flag"]) {
+  const kinds = await page.locator("[data-kind]").evaluateAll(bs => bs.map(b => b.dataset.kind));
+  expect(kinds).toEqual(["pays", "cap", "shape", "flag", "where"]);
+  for (const kind of kinds) {
     await page.click(`#kind-${kind}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, kind).toBeLessThanOrEqual(0);
   }
+});
+
+// Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle
+// peut tomber ailleurs, comme pour la France avec l'outre-mer).
+async function pointOn(page, id) {
+  const p = await page.evaluate(id => {
+    const f = document.getElementById("fig").getBoundingClientRect();
+    for (let x = f.left + 4; x < f.right; x += 6)
+      for (let y = f.top + 4; y < Math.min(f.bottom, innerHeight); y += 6) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.classList.contains("land") && el.__data__?.id === id) return { x, y };
+      }
+    return null;
+  }, id);
+  expect(p, `pays ${id} introuvable à l'écran`).not.toBeNull();
+  return p;
+}
+const zoomScale = page => page.evaluate(() => d3.zoomTransform(document.getElementById("map")).k);
+
+test("mode Localiser : cliquer le bon pays, sans aide visuelle au départ", async ({ page }) => {
+  await seed(page, { kind: "where" });
+  await open(page);
+  await expect(page.locator("#title")).toHaveText("Où est ce pays ?");
+  await expect(page.locator("#prompt")).toHaveText("France");
+  await expect(page.locator("#sub")).toHaveText("Cliquez sur ce pays sur la carte (1 sur 3)");
+  await expect(page.locator("#form")).toBeHidden();
+  await expect(page.locator("path.target")).toHaveCount(0);   // pas de pays en rose
+  await page.waitForTimeout(900);
+  expect(await zoomScale(page)).toBe(1);                      // vue d'ensemble
+
+  const de = await pointOn(page, "276");
+  await page.mouse.click(de.x, de.y);
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Allemagne. Réessayez.");
+  await expect(page.locator("#s-err")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("France");
+
+  const fr = await pointOn(page, "250");
+  await page.mouse.click(fr.x, fr.y);
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est bien France !");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("Allemagne");
+});
+
+test("mode Localiser : le 1er indice rapproche la carte, le 2e montre le pays", async ({ page }) => {
+  await seed(page, { kind: "where", order: ["380", "250", "276"] });   // Italie d'abord
+  await open(page);
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : la carte se rapproche de sa région.");
+  await expect(page.locator("path.target")).toHaveCount(0);
+  await expect.poll(() => zoomScale(page)).toBeGreaterThan(1);
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : il clignote en rose sur la carte.");
+  await expect(page.locator("path.target")).toHaveCount(1);
+  expect(await targetIsOnTop(page)).toBe(true);
+  // pays suivant : retour à la vue d'ensemble, plus de pays en rose
+  await page.click("#skip");
+  await expect(page.locator("#fb")).toHaveText("C'était Italie.");
+  await expect(page.locator("path.target")).toHaveCount(0);
+  await expect.poll(() => zoomScale(page)).toBe(1);
+});
+
+test("mode Localiser : le bouton Recentrer ne trahit pas le pays", async ({ page }) => {
+  await seed(page, { kind: "where" });
+  await open(page);
+  await page.click("#zin");
+  await expect.poll(() => zoomScale(page)).toBeGreaterThan(1);
+  await page.click("#zfocus");
+  await expect.poll(() => zoomScale(page)).toBe(1);
 });
