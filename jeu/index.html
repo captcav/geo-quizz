@@ -143,7 +143,7 @@ footer a{color:var(--sky)}
   </aside>
 </main>
 <footer class="band">
-  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, République tchèque, Bélarus… ; pour les capitales, Kiev, Valletta, Wien, Praha…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale.
+  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, République tchèque, Bélarus… ; pour les capitales, Kiev, Valletta, Wien, Praha…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale.
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -227,7 +227,9 @@ const pause = () => { if(runStart!=null){ S.elapsed += performance.now()-runStar
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 const tick = () => { $("s-time").textContent = fmtT(elapsed()); };
 const current = () => S.idx<S.order.length ? byId.get(S.order[S.idx]) : null;
-const countryOf = f => byId.get(ALIAS[f.id]||f.id) || (f.properties.name==="Kosovo"?byId.get("XK"):null);
+// entités sans id numérique dans Natural Earth : le Kosovo, et le nord de Chypre rattaché à Chypre
+const BY_NAME = {"Kosovo":"XK","N. Cyprus":"196"};
+const countryOf = f => byId.get(ALIAS[f.id]||f.id) || byId.get(BY_NAME[f.properties.name]) || null;
 
 function fill(f){
   const c = countryOf(f);

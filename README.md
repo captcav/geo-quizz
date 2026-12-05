@@ -14,6 +14,7 @@ Le dossier `jeu/` est autonome :
 - `index.html` contient tout le HTML, le CSS et le JavaScript.
 - `countries-50m.json` contient les frontières (TopoJSON).
 - `jeu/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
+- `jeu/licenses/` contient les licences des données redistribuées (frontières, drapeaux).
 
 ## Lancer en local
 
@@ -53,8 +54,9 @@ python3 -m http.server 8000
 - `paint()` colore la carte, `ui()` met à jour le panneau, `drawShape()` / `drawFlag()`
   affichent le calque des modes Formes et Drapeaux.
 
-Le Kosovo n'a pas d'id numérique dans les données de frontières : il est reconnu par son nom
-et porte l'id `XK` dans le code.
+Deux entités n'ont pas d'id numérique dans les données de frontières : elles sont reconnues
+par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, et le nord de Chypre
+(« N. Cyprus ») est rattaché à Chypre.
 
 ## Publication
 
@@ -64,6 +66,11 @@ drapeaux compris, parce que la page ne peut charger que ses propres fichiers et 
 https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
 
 ## Sources et licences
+
+Le code du projet est sous licence MIT (voir `LICENSE`). Les données et bibliothèques
+tierces gardent leur propre licence.
+
+Les textes des licences des fichiers redistribués sont dans `jeu/licenses/`, publiés avec la page.
 
 - Frontières : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
   [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC).
