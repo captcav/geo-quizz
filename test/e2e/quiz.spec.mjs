@@ -187,16 +187,91 @@ test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", asy
   await expect(page.locator("#answer")).toBeDisabled();
 });
 
-test("aucun défilement horizontal sur téléphone, dans chaque mode", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 760 });
-  await open(page);
-  const kinds = await page.locator("[data-kind]").evaluateAll(bs => bs.map(b => b.dataset.kind));
+// Téléphone : la page s'ouvre sur l'écran de départ (région, mode, « Jouer »), puis l'écran de jeu.
+async function openPhone(page, size = { width: 375, height: 760 }) {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  await page.setViewportSize(size);
+  await page.goto("/");
+  await expect(page.locator("#start")).toBeVisible();
+  return errors;
+}
+const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test("téléphone : aucun défilement horizontal, au départ et dans chaque mode", async ({ page }) => {
+  await openPhone(page);
+  expect(await noOverflow(page)).toBeLessThanOrEqual(0);
+  const kinds = await page.locator("[data-pick]").evaluateAll(bs => bs.map(b => b.dataset.pick));
   expect(kinds).toEqual(["pays", "cap", "shape", "flag", "where"]);
   for (const kind of kinds) {
-    await page.click(`#kind-${kind}`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, kind).toBeLessThanOrEqual(0);
+    await page.click(`[data-pick="${kind}"]`);
+    await page.click("#play");
+    await expect(page.locator("#fig")).toBeVisible();
+    expect(await noOverflow(page), kind).toBeLessThanOrEqual(0);
+    await page.click("#back");
   }
+});
+
+test("téléphone : choisir la France et les préfectures, jouer, revenir et reprendre", async ({ page }) => {
+  const errors = await openPhone(page, { width: 390, height: 844 });
+  await expect(page.locator(".topbar")).toBeHidden();
+  await page.click('[data-set="france"]');
+  await expect(page.locator('[data-set="france"]')).toContainText("101 départements");
+  await expect(page.locator("[data-pick]")).toHaveText(["Nom", "Numéro", "Préfectures", "Formes", "Localiser"]);
+  await page.click('[data-pick="dpref"]');
+  await expect(page.locator("#play")).toHaveText("Jouer : France, Préfectures");
+  await page.click("#play");
+  await expect(page.locator("#start")).toBeHidden();
+  await expect(page.locator("#ctx-region")).toHaveText("France");
+  await expect(page.locator("#ctx-mode")).toHaveText("Préfectures");
+  await expect(page.locator("#pill-n")).toHaveText("0 / 101");
+  expect(await targetIsOnTop(page)).toBe(true);
+  // l'écran de jeu tient dans l'écran, sans défiler
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(844);
+  const d = await current(page);
+  await answer(page, d.cap);
+  await expect(page.locator("#pill-n")).toHaveText("1 / 101");
+  await page.click("#back");
+  await expect(page.locator("#resume")).toHaveText("Reprendre : France, Préfectures (1 / 101)");
+  await page.click("#resume");
+  await expect(page.locator("#pill-n")).toHaveText("1 / 101");
+  // revenir encore et lancer une autre région : la nouvelle partie démarre
+  await page.click("#back");
+  await page.click('[data-set="usa"]');
+  await page.click("#play");
+  await expect(page.locator("#ctx-region")).toHaveText("États-Unis");
+  await expect(page.locator("#pill-n")).toHaveText("0 / 56");
+  expect(await targetIsOnTop(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("téléphone : quand le clavier réduit l'écran, la carte rétrécit et le champ reste visible", async ({ page }) => {
+  await openPhone(page, { width: 390, height: 844 });
+  await page.click("#play");
+  await expect(page.locator("path.target").first()).toBeAttached();
+  const before = (await page.locator("#fig").boundingBox()).height;
+  await page.setViewportSize({ width: 390, height: 508 });   // clavier ouvert : environ 508 px visibles
+  await page.focus("#answer");
+  await expect.poll(async () => (await page.locator("#fig").boundingBox()).height).toBeLessThan(before - 200);
+  const input = await page.locator("#answer").boundingBox();
+  expect(input.y + input.height).toBeLessThanOrEqual(508);
+  expect(await targetIsOnTop(page)).toBe(true);
+});
+
+test("téléphone : une bonne réponse ferme le clavier, une mauvaise le garde ouvert", async ({ page }) => {
+  await openPhone(page, { width: 390, height: 844 });
+  await page.click("#play");
+  await expect(page.locator("path.target").first()).toBeAttached();
+  const focused = () => page.evaluate(() => document.activeElement?.id === "answer");
+  await page.focus("#answer");
+  await answer(page, "Atlantide");
+  expect(await focused()).toBe(true);
+  await answer(page, (await current(page)).name);
+  await expect(page.locator("#pill-n")).toHaveText("1 / 47");
+  expect(await focused()).toBe(false);
+  await page.click("#hint");
+  expect(await focused()).toBe(false);
 });
 
 // Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle

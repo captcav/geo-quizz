@@ -113,8 +113,14 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 
 La page occupe la hauteur de l'écran sans défiler : une barre en haut (région, modes), puis la
 carte et le panneau de jeu côte à côte ; les règles et les crédits sont repliés en bas du
-panneau. Sous 860 px de large, la page défile : la carte en haut, puis le panneau, dont le
-champ de réponse reste visible en bas de l'écran.
+panneau.
+
+Sous 860 px de large (téléphone), la page a deux écrans. L'écran de départ choisit la région
+(avec le nombre d'éléments à trouver) et le mode, puis « Jouer » lance la partie, ou « Reprendre »
+la partie en cours. L'écran de jeu ne garde qu'une barre (retour « ‹ », région et mode, score et
+temps), la carte, la question et le champ. Sa hauteur suit la partie visible de l'écran
+(`visualViewport`) : quand le clavier s'ouvre, la carte rétrécit et se redessine, le champ
+reste visible. Le chronomètre est en pause sur l'écran de départ.
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
