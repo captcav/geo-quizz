@@ -1,11 +1,11 @@
-// Joue une partie dans chacun des 4 modes, dans un vrai navigateur.
+// Joue une partie dans chacun des modes et des régions, dans un vrai navigateur.
 import { test, expect } from "@playwright/test";
 
 // Ordre fixé pour des tests reproductibles : France, Allemagne, Italie, puis le reste.
 const FIRST = ["250", "276", "380"];
 
 // Pose une partie enregistrée avant le chargement (une seule fois par onglet, pour que reload la garde).
-async function seed(page, { kind = "pays", set = "all", order } = {}) {
+async function seed(page, { kind = "pays", set = "europe", order } = {}) {
   await page.addInitScript(([state]) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -49,6 +49,7 @@ async function targetIsOnTop(page) {
 test("la page se charge sans erreur et le chronomètre tourne", async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator("#s-left")).toHaveText("47");
+  await expect(page.locator("#region")).toHaveValue("europe");
   expect(await page.locator("path.land").count()).toBeGreaterThan(40);
   await expect(page.locator("#s-time")).not.toHaveText("0:00", { timeout: 3000 });
   expect(errors).toEqual([]);
@@ -95,7 +96,7 @@ test("mode Formes : silhouette seule, sans outils de zoom, 44 pays", async ({ pa
   await open(page);
   await expect(page.locator("#shape")).toBeVisible();
   await expect(page.locator(".tools")).toBeHidden();
-  await expect(page.locator("#set-all")).toHaveText("Toute l'Europe (44)");
+  await expect(page.locator("#region option:checked")).toHaveText("Europe (44)");
   const box = await page.locator("#shape path.sil").boundingBox();
   expect(box.width).toBeGreaterThan(150);
   expect(box.height).toBeGreaterThan(150);
@@ -167,7 +168,7 @@ test("la partie reprend après un rechargement", async ({ page }) => {
 test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", async ({ page }) => {
   await open(page);
   await page.click("#kind-flag");
-  await page.click("#set-eu");
+  await page.selectOption("#region", "eu");
   for (let i = 0; i < 27; i++) await answer(page, (await current(page)).name);
   const end = page.locator("#end");
   await expect(end).toBeVisible();
@@ -257,4 +258,68 @@ test("mode Localiser : le bouton Recentrer ne trahit pas le pays", async ({ page
   await expect.poll(() => zoomScale(page)).toBeGreaterThan(1);
   await page.click("#zfocus");
   await expect.poll(() => zoomScale(page)).toBe(1);
+});
+
+test("le menu Région liste les continents avec leur nombre de pays", async ({ page }) => {
+  await open(page);
+  const opts = await page.locator("#region option").allTextContents();
+  expect(opts).toEqual(["Europe (47)", "Union européenne (27)", "Afrique (55)", "Asie (49)",
+    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)"]);
+});
+
+test("une ancienne sauvegarde « Toute l'Europe » reprend en Europe", async ({ page }) => {
+  await seed(page, { set: "all" });
+  await open(page);
+  await expect(page.locator("#region")).toHaveValue("europe");
+  await expect(page.locator("#prompt")).toHaveText("Pays 1 sur 3");
+  expect((await current(page)).name).toBe("France");
+});
+
+test("passer en Afrique : nouvelle partie, carte de l'Afrique, pays visible", async ({ page }) => {
+  const errors = await open(page);
+  await page.selectOption("#region", "africa");
+  await expect(page.locator("#s-left")).toHaveText("55");
+  await expect(page.locator("#s-found")).toHaveText("0");
+  const c = await current(page);
+  expect(c.continents).toContain("af");
+  expect(await targetIsOnTop(page)).toBe(true);
+  await answer(page, c.name);
+  await expect(page.locator("#s-found")).toHaveText("1");
+  // la région choisie survit au rechargement
+  await page.reload();
+  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("#region")).toHaveValue("africa");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  expect(errors).toEqual([]);
+});
+
+test("Monde : 201 pays sur la carte, et le Brésil se devine", async ({ page }) => {
+  await seed(page, { set: "world", order: ["076", "156", "036"] });
+  await open(page);
+  await expect(page.locator("#region")).toHaveValue("world");
+  expect(await targetIsOnTop(page)).toBe(true);
+  await answer(page, "Bresil");
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est Brésil !");
+});
+
+test("mode Formes hors d'Europe : la silhouette des États-Unis", async ({ page }) => {
+  await seed(page, { kind: "shape", set: "namerica", order: ["840", "124", "484"] });
+  await open(page);
+  const box = await page.locator("#shape path.sil").boundingBox();
+  expect(box.width).toBeGreaterThan(150);
+  expect(box.height).toBeGreaterThan(100);
+  await answer(page, "États-Unis");
+  await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 3");
+});
+
+test("mode Localiser en Amérique du Sud : cliquer le Chili", async ({ page }) => {
+  await seed(page, { kind: "where", set: "samerica", order: ["152", "032", "076"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Chili");
+  const ar = await pointOn(page, "032");
+  await page.mouse.click(ar.x, ar.y);
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Argentine. Réessayez.");
+  const cl = await pointOn(page, "152");
+  await page.mouse.click(cl.x, cl.y);
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est bien Chili !");
 });

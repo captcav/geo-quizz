@@ -1,22 +1,25 @@
 # geo-quizz
 
-Quiz de géographie sur les pays d'Europe.
+Quiz de géographie sur les pays du monde, continent par continent.
 Une page web statique en D3.js : pas de serveur, pas de build, rien à installer.
 
 ## Contenu
 
 ```
 jeu/      le quiz : 5 modes (Pays, Capitales, Formes, Drapeaux, Localiser)
+scripts/  génération de jeu/data.js (liste des pays)
 ```
 
 Le dossier `jeu/` est autonome :
 
 - `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
-- `core.js` contient les données des pays et la logique pure (vérification des réponses,
-  séries, découpage des silhouettes), sans DOM : il est chargé par la page et par les tests.
+- `data.js` contient la liste des pays (noms, capitales, continents…). Il est **généré** :
+  ne pas le modifier à la main (voir « Données des pays »).
+- `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
+  des silhouettes), sans DOM : il est chargé par la page et par les tests.
 - `countries-50m.json` contient les frontières (TopoJSON).
 - `jeu/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
-- `jeu/licenses/` contient les licences des données redistribuées (frontières, drapeaux).
+- `jeu/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
 
 ## Lancer en local
 
@@ -39,13 +42,22 @@ python3 -m http.server 8000
 | Drapeaux | le drapeau | le nom du pays |
 | Localiser | le nom d'un pays | on clique ce pays sur la carte |
 
-- **Séries :** toute l'Europe (47 pays) ou l'Union européenne (27). Les modes Formes et
-  Localiser excluent le Vatican, Monaco et Saint-Marin, trop petits à cette échelle.
+- **Régions :** Europe (47 pays), Union européenne (27), Afrique (55), Asie (49), Amérique
+  du Nord avec l'Amérique centrale et les Caraïbes (25), Amérique du Sud (13), Océanie (14)
+  et Monde (201). Chaque région a sa projection (azimutale équivalente centrée sur elle,
+  Equal Earth pour le Monde). La Russie et la Turquie sont en Europe et en Asie.
+- **Pays retenus :** les 193 membres de l'ONU, le Vatican, le Kosovo, la Palestine et Taïwan,
+  et cinq grands territoires (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie,
+  Malouines), soit 202. Tuvalu, absent des frontières à cette échelle, ne se joue qu'en mode
+  Drapeaux.
+- **Pays trop petits :** les modes Formes et Localiser excluent les pays de moins de 100 km²
+  (Vatican, Monaco, Saint-Marin, Nauru, Tuvalu…).
 - **Localiser :** aucun pays n'est en rose et la carte reste en vue d'ensemble. Le 1er indice
   rapproche la carte de la région, le 2e fait clignoter le pays.
 - **Saisie tolérante :** les accents, majuscules, tirets et articles sont ignorés, une petite
   faute de frappe est acceptée (distance de Levenshtein), et les noms courants ou locaux sont
-  reconnus (Hollande, Kiev, Wien…).
+  reconnus (Hollande, Kiev, Wien, Pékin ou Beijing…). Une faute de frappe n'est pas acceptée
+  si elle est aussi proche d'un autre pays (« Nigeri » : Niger ou Nigeria ?).
 - **Aides :** indice, possibilité de passer, score, chronomètre (en pause quand l'onglet est
   caché) et bilan de fin.
 - **Sauvegarde :** la partie en cours est enregistrée dans le `localStorage` du navigateur.
@@ -54,11 +66,14 @@ python3 -m http.server 8000
 
 **`core.js`** : données et logique pure, sans DOM.
 
-- `C` : le tableau des pays (id ISO numérique, nom, capitale, UE, noms alternatifs). Il est
-  complété par `CAPALT` (autres noms des capitales) et `ISO2` (fichier du drapeau).
+- `C` : le tableau des pays, lu dans `data.js` (id ISO numérique, code alpha-2 qui nomme le
+  drapeau, nom, capitale, noms alternatifs, continents, UE, présence sur la carte, taille).
+- `REGIONS` : les régions du menu, avec leur filtre (`has`) et leur projection.
+- `mainPolygons()` : le corps principal d'un pays, pour la silhouette et le cadrage (retire
+  l'outre-mer, les Canaries, Hawaï, les Galápagos, le Svalbard…).
 - `MODES` : la table des modes de jeu. Chaque mode déclare tout ce qui le distingue : textes,
-  vue (`map`, `shape` ou `flag`), pays exclus, réponses acceptées, messages, indices, réponse
-  révélée.
+  vue (`map`, `shape` ou `flag`), pays gardés (`keep`), réponses acceptées, messages, indices,
+  réponse révélée.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
 
 **`index.html`** : l'interface. Elle lit `MODES[S.kind]` et ne teste jamais le mode.
@@ -69,13 +84,29 @@ python3 -m http.server 8000
   silhouette ou du drapeau la couvre selon la vue du mode.
 - `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
 
+**Ajouter une région** : ajouter une entrée à `REGIONS` (libellé, filtre, projection).
+
 **Ajouter un mode** : ajouter une entrée à `MODES`. Le bouton est généré automatiquement et
 les tests de `test/unit/modes.test.mjs` vérifient qu'il est complet. Un mode avec une nouvelle
 vue demande aussi son dessin dans `renderView()`.
 
 Deux entités n'ont pas d'id numérique dans les données de frontières : elles sont reconnues
-par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, et le nord de Chypre
-(« N. Cyprus ») est rattaché à Chypre.
+par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, le nord de Chypre
+(« N. Cyprus ») est rattaché à Chypre et le Somaliland à la Somalie.
+
+## Données des pays
+
+`jeu/data.js` est généré par `node scripts/build-data.mjs` (après `npm install`) à partir de :
+
+- [world-countries](https://github.com/mledoze/countries) : codes, noms français, continents,
+  superficies ;
+- `scripts/data/fr.mjs`, saisi à la main : capitales en français et leurs variantes acceptées,
+  noms alternatifs, noms corrigés, pays hors ONU retenus, UE, statuts (territoire,
+  reconnaissance partielle) ;
+- `jeu/countries-50m.json` : le pays est-il dessiné sur la carte ?
+
+Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale, modifier
+`scripts/data/fr.mjs` puis relancer le script.
 
 ## Tests
 
@@ -87,9 +118,9 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
 ```
 
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
-  (noms, alias, drapeaux, séries) et silhouettes calculées sur les vraies frontières
-  (Chypre entière, outre-mer retiré…).
-- `test/e2e/` : joue une partie dans chacun des 5 modes. Les tests vérifient que le pays à
+  (noms, alias, drapeaux, nombre de pays par région) et silhouettes calculées sur les vraies
+  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…).
+- `test/e2e/` : joue une partie dans chacun des 5 modes et dans plusieurs régions. Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
   sur téléphone.
@@ -108,8 +139,8 @@ n'est publié et la version en ligne reste la précédente. Les pull requests so
 pas publiées.
 
 **Artifact Claude** : le dossier `jeu/` y est aussi publié tel quel, JSON et drapeaux compris,
-parce que la page ne peut charger que ses propres fichiers et quelques CDN.
-https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
+parce que la page ne peut charger que ses propres fichiers et quelques CDN. Il sert à essayer
+une version avant de la pousser sur `main` : https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
 
 ## Sources et licences
 
@@ -120,6 +151,10 @@ Les textes des licences des fichiers redistribués sont dans `jeu/licenses/`, pu
 
 - Frontières : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
   [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC).
+- Liste des pays (`jeu/data.js`) : dérivée de
+  [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
+  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi
+  sous ODbL. Capitales et noms alternatifs ajoutés par le projet.
 - Drapeaux : [country-flag-icons 1.5.13](https://gitlab.com/catamphetamine/country-flag-icons)
   (MIT). Les emblèmes y sont simplifiés.
 - Bibliothèques, chargées depuis jsDelivr : [D3.js 7.9.0](https://d3js.org/) (ISC) et

@@ -22,12 +22,12 @@ for (const [kind, M] of Object.entries(MODES)) {
     assert.ok(["map", "shape", "flag"].includes(M.view), "view");
     assert.ok(["names", "caps"].includes(M.lookup), "lookup");
     assert.ok(M.wrongType === null || typeof M.wrongType === "string", "wrongType");
-    assert.ok(Array.isArray(M.excludes) && M.excludes.every(id => byId.has(id)), "excludes");
+    assert.equal(typeof M.keep, "function", "keep");
     assert.ok(Array.isArray(M.hints) && M.hints.length >= 1, "hints");
   });
 
-  test(`mode ${kind} : la réponse révélée par « Passer » est acceptée, pour chaque pays de la série`, () => {
-    for (const id of poolFor("all", kind)) {
+  test(`mode ${kind} : la réponse révélée par « Passer » est acceptée, pour chaque pays du monde`, () => {
+    for (const id of poolFor("world", kind)) {
       const c = byId.get(id);
       assert.equal(check(M.reveal(c), c, kind), "ok", `${kind} ${c.name}`);
       for (const a of M.answers(c)) assert.equal(check(a, c, kind), "ok", `${kind} ${a}`);
@@ -35,7 +35,7 @@ for (const [kind, M] of Object.entries(MODES)) {
   });
 
   test(`mode ${kind} : textes produits non vides, indices qui ne donnent pas la réponse entière`, () => {
-    for (const id of poolFor("all", kind)) {
+    for (const id of poolFor("world", kind)) {
       const c = byId.get(id);
       assert.ok(M.prompt(c, 1, 47).length > 0);
       const sub = M.sub(c, 1, 47);
@@ -46,6 +46,9 @@ for (const [kind, M] of Object.entries(MODES)) {
     for (const c of C) {
       const first = M.hints[0](c).toLowerCase(), answer = M.reveal(c).toLowerCase();
       if (answer.length > 3) assert.ok(!first.includes(answer), `${kind} : le 1er indice donne « ${M.reveal(c)} »`);
+      // ni la capitale quand elle forme le début du nom (Tunis / Tunisie, Sao Tomé / Sao Tomé-et-Principe)
+      if (kind !== "cap" && kind !== "where" && c.name.toLowerCase().startsWith(c.cap.toLowerCase()))
+        assert.ok(!first.includes(c.cap.toLowerCase()), `${kind} : le 1er indice donne le début de « ${c.name} »`);
     }
   });
 }
@@ -65,7 +68,7 @@ test("modes à saisie : le pays est montré tout de suite ; Localiser : seulemen
   assert.deepEqual([0, 1, 2].map(W.zoomToTarget), [false, true, true]);
   assert.equal(W.hints.length, 2);
   // micro-États exclus : impossibles à cliquer à cette échelle
-  assert.equal(poolFor("all", "where").length, 44);
+  assert.equal(poolFor("europe", "where").length, 44);
 });
 
 test("otherOf retrouve le pays d'une réponse exacte d'un autre pays", () => {
@@ -77,5 +80,6 @@ test("otherOf retrouve le pays d'une réponse exacte d'un autre pays", () => {
 
 test("un mode inconnu se comporte comme le mode Pays", () => {
   assert.equal(check("France", FR, "inconnu"), "ok");
-  assert.equal(poolFor("all", "inconnu").length, 47);
+  assert.equal(poolFor("europe", "inconnu").length, 47);
+  assert.equal(poolFor("inconnue", "pays").length, 47);   // région inconnue : l'Europe
 });

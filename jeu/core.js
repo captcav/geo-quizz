@@ -1,38 +1,48 @@
-// geo-quizz : données et logique pure du quiz, sans DOM ni D3.
-// Chargé par index.html (window.GeoQuiz) et par les tests Node (require).
+// geo-quizz : régions, modes de jeu et logique pure du quiz, sans DOM ni D3.
+// Chargé par index.html (window.GeoQuiz, après data.js) et par les tests Node (require).
 (function(root){
 "use strict";
-// id, nom, capitale, membre UE, autres noms acceptés
-const C = [
-  ["008","Albanie","Tirana",0],["020","Andorre","Andorre-la-Vieille",0],["276","Allemagne","Berlin",1],
-  ["040","Autriche","Vienne",1],["056","Belgique","Bruxelles",1],["112","Biélorussie","Minsk",0,["Bélarus","Belarus"]],
-  ["070","Bosnie-Herzégovine","Sarajevo",0,["Bosnie"]],["100","Bulgarie","Sofia",1],["196","Chypre","Nicosie",1],
-  ["191","Croatie","Zagreb",1],["208","Danemark","Copenhague",1],["724","Espagne","Madrid",1],
-  ["233","Estonie","Tallinn",1],["246","Finlande","Helsinki",1],["250","France","Paris",1],
-  ["300","Grèce","Athènes",1],["348","Hongrie","Budapest",1],["372","Irlande","Dublin",1,["Eire"]],
-  ["352","Islande","Reykjavik",0],["380","Italie","Rome",1],["XK","Kosovo","Pristina",0],
-  ["428","Lettonie","Riga",1],["438","Liechtenstein","Vaduz",0],["440","Lituanie","Vilnius",1],
-  ["442","Luxembourg","Luxembourg",1],["807","Macédoine du Nord","Skopje",0,["Macédoine"]],["470","Malte","La Valette",1],
-  ["498","Moldavie","Chișinău",0,["Moldova"]],["492","Monaco","Monaco",0],["499","Monténégro","Podgorica",0],
-  ["578","Norvège","Oslo",0],["528","Pays-Bas","Amsterdam",1,["Hollande"]],["616","Pologne","Varsovie",1],
-  ["620","Portugal","Lisbonne",1],["642","Roumanie","Bucarest",1],["826","Royaume-Uni","Londres",0,["Grande-Bretagne","UK"]],
-  ["643","Russie","Moscou",0],["674","Saint-Marin","Saint-Marin",0],["688","Serbie","Belgrade",0],
-  ["703","Slovaquie","Bratislava",1],["705","Slovénie","Ljubljana",1],["752","Suède","Stockholm",1],
-  ["756","Suisse","Berne",0],["203","Tchéquie","Prague",1,["République tchèque"]],["792","Turquie","Ankara",0,["Türkiye"]],
-  ["804","Ukraine","Kyiv",0],["336","Vatican","Vatican",0,["Cité du Vatican","Saint-Siège"]]
-].map(([id,name,cap,eu,alt=[]])=>({id,name,cap,eu:!!eu,alt}));
+// Les pays : généré par scripts/build-data.mjs (id ISO numérique, code ISO alpha-2 du drapeau,
+// nom, capitale, noms alternatifs, continents, UE, présence sur la carte, très petit, statut).
+const C = (typeof module==="object" && module.exports) ? require("./data.js") : root.GeoQuizData;
 const byId = new Map(C.map(c=>[c.id,c]));
-// autres noms acceptés pour les capitales (nom local ou anglais)
-const CAPALT = {"804":["Kiev"],"498":["Chisinau","Kichinev"],"020":["Andorra la Vella"],"470":["Valletta"],"616":["Warszawa","Warsaw"],"642":["Bucuresti"],"688":["Beograd"],"203":["Praha"],"040":["Wien"],"620":["Lisboa"],"208":["Kobenhavn","Copenhagen"],"056":["Brussel","Brussels"],"300":["Athina","Athens"],"380":["Roma"],"643":["Moskva","Moscow"],"756":["Bern"],"336":["Cité du Vatican"],"674":["San Marino"],"196":["Nicosia","Lefkosia"],"XK":["Prishtina"],"233":["Tallin"],"100":["Sofiya"],"008":["Tirane"],"826":["London"],"246":["Helsingfors"]};
-for(const c of C) c.capAlt = CAPALT[c.id] || [];
-// code ISO alpha-2 : nom du fichier du drapeau (flags/XX.svg, country-flag-icons, MIT)
-const ISO2 = {"008":"AL","020":"AD","276":"DE","040":"AT","056":"BE","112":"BY","070":"BA","100":"BG","196":"CY","191":"HR","208":"DK","724":"ES","233":"EE","246":"FI","250":"FR","300":"GR","348":"HU","372":"IE","352":"IS","380":"IT","XK":"XK","428":"LV","438":"LI","440":"LT","442":"LU","807":"MK","470":"MT","498":"MD","492":"MC","499":"ME","578":"NO","528":"NL","616":"PL","620":"PT","642":"RO","826":"GB","643":"RU","674":"SM","688":"RS","703":"SK","705":"SI","752":"SE","756":"CH","203":"CZ","792":"TR","804":"UA","336":"VA"};
-for(const c of C) c.iso = ISO2[c.id];
+
 // territoires dessinés avec la couleur de leur pays (Jersey, Guernesey, île de Man, Gibraltar, Åland, Féroé)
 const ALIAS = {"831":"826","832":"826","833":"826","292":"826","248":"246","234":"208"};
-const CROP = {"643":[[27,41],[60,70]],"792":[[26,36],[44,42]],"578":[[4,57.5],[31,71.5]],"250":[[-5.5,41.2],[9.8,51.2]]};
+// entités sans id numérique dans Natural Earth : le Kosovo ; le nord de Chypre et le Somaliland,
+// rattachés au pays dont ils font partie selon l'ONU
+const BY_NAME = {"Kosovo":"XK","N. Cyprus":"196","Somaliland":"706"};
+// id de pays du quiz pour une entité de la carte (id numérique et nom Natural Earth), ou undefined
+function countryIdOf(id, name){
+  const k = ALIAS[id] || id;
+  if(byId.has(k)) return k;
+  return BY_NAME[name];
+}
 
-const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]+/g," ").trim().replace(/^(la|le|l|les) /,"");
+// Régions jouables. proj : projection de la carte, cadrée sur les points donnés (lon, lat).
+const az = (rotate, points) => ({type:"azimuthal", rotate, points});
+const REGIONS = {
+  europe:   {label:"Europe", has: c=>c.continents.includes("eu"),
+             proj: az([-14,-53], [[-24,64],[-10,36],[30,35],[42,48],[33,70],[10,71],[-10,52]])},
+  eu:       {label:"Union européenne", has: c=>c.eu, projOf:"europe"},
+  africa:   {label:"Afrique", has: c=>c.continents.includes("af"),
+             proj: az([-18,-2], [[-17.5,21],[-24,16],[10,37.3],[32,31.5],[51.3,11.8],[55.5,-4.6],[57.5,-20],[20,-34.8]])},
+  asia:     {label:"Asie", has: c=>c.continents.includes("as"),
+             proj: az([-90,-35], [[26,40],[35,30],[44,13],[60,22],[73,4],[95,6],[125,-9],[145,43],[100,72],[60,55]])},
+  namerica: {label:"Amérique du Nord", has: c=>c.continents.includes("na"),
+             proj: az([100,-40], [[-168,66],[-40,83],[-20,70],[-52,47],[-60,12],[-80,7],[-118,32],[-125,49]])},
+  samerica: {label:"Amérique du Sud", has: c=>c.continents.includes("sa"),
+             proj: az([60,20], [[-81.5,-4],[-78,8],[-60,11],[-50,4],[-34.8,-7],[-57.5,-51.7],[-68,-55.9],[-75,-53]])},
+  oceania:  {label:"Océanie", has: c=>c.continents.includes("oc"),
+             proj: az([-160,15], [[113,-22],[153.6,-28],[146,-43.6],[166,-46],[178.5,-37.6],[-172,-13.8],[-175,-21],[173,1.4],[171.4,7.1],[134.5,7.5]])},
+  world:    {label:"Monde", has: () => true, proj: {type:"world"}},
+};
+const projOf = set => { const R = REGIONS[set] || REGIONS.europe; return R.proj || REGIONS[R.projOf].proj; };
+// en Europe, la Russie et la Turquie sont cadrées sur leur partie européenne
+const EUROPE_CROP = {"643":[[27,41],[60,70]],"792":[[26,36],[44,42]]};
+const cropFor = (set,id) => (set==="europe" || set==="eu") ? EUROPE_CROP[id] : undefined;
+
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z]+/g," ").trim().replace(/^(la|le|l|les) /,"");
 const names = new Map();
 for(const c of C) for(const n of [c.name,...c.alt]) names.set(norm(n),c);
 const caps = new Map();
@@ -45,21 +55,9 @@ function lev(a,b){
   return d[a.length][b.length];
 }
 
-// entités sans id numérique dans Natural Earth : le Kosovo, et le nord de Chypre rattaché à Chypre
-const BY_NAME = {"Kosovo":"XK","N. Cyprus":"196"};
-// id de pays du quiz pour une entité de la carte (id numérique et nom Natural Earth), ou undefined
-function countryIdOf(id, name){
-  const k = ALIAS[id] || id;
-  if(byId.has(k)) return k;
-  return BY_NAME[name];
-}
-
-// micro-États exclus des formes : à cette échelle ce ne sont que des points
-const TINY = ["336","492","674"];
-
 // Les modes de jeu. Tout ce qui distingue un mode est ici ; le reste du code ne teste jamais le mode.
 //   view       ce que montre le cadre : "map" (pays en rose), "shape" (silhouette), "flag" (drapeau)
-//   excludes   pays retirés de la série
+//   keep(c)    le pays peut-il être joué dans ce mode ?
 //   answers    réponses acceptées pour un pays ; lookup : table où reconnaître une autre réponse exacte
 //   wrongType  message si l'on tape un nom de pays alors qu'on attend autre chose (sinon null)
 //   prompt/sub texte de la question (sub : ligne sous la question, ou null), i et n comptés à partir de 1
@@ -67,9 +65,12 @@ const TINY = ["336","492","674"];
 //   input      "text" (on tape la réponse) ou "click" (on clique le pays sur la carte)
 //   showTarget(h)   le pays à deviner est-il en rose, après h indices ?
 //   zoomToTarget(h) la carte se rapproche-t-elle de lui, après h indices ? minZoom : zoom minimal alors
-const capGivesName = c => norm(c.cap).includes(norm(c.name));
+// la capitale et le nom se contiennent l'un l'autre (Luxembourg, Andorre-la-Vieille, Tunis / Tunisie…)
+const capGivesName = c => { const a = norm(c.cap), b = norm(c.name); return a.includes(b) || b.includes(a); };
+const onMap = c => c.onMap;
+const visible = c => c.onMap && !c.tiny;   // assez grand pour une forme ou un clic
 const askCountry = {
-  view: "map", excludes: [], input: "text",
+  view: "map", keep: onMap, input: "text",
   showTarget: () => true, zoomToTarget: () => true, minZoom: 1,
   placeholder: "Nom du pays",
   answers: c => [c.name, ...c.alt], lookup: "names", wrongType: null,
@@ -78,7 +79,7 @@ const askCountry = {
   other: o => `Non, ce n'est pas ${o.name}.`,
   empty: "Tapez un nom de pays.",
   reveal: c => c.name,
-  // la capitale sert d'indice, sauf si elle contient le nom du pays (Luxembourg, Andorre-la-Vieille…)
+  // la capitale sert d'indice, sauf si elle trahit le nom du pays
   hints: [
     c => capGivesName(c) ? `son nom commence par « ${c.name.slice(0,1)} »` : `sa capitale est ${c.cap}`,
     c => capGivesName(c) ? `son nom commence par « ${c.name.slice(0,3)} »` : `sa capitale est ${c.cap}, son nom commence par « ${c.name.slice(0,2)} »`,
@@ -106,15 +107,15 @@ const MODES = {
     hints: [c => `elle commence par « ${c.cap.slice(0,1)} »`, c => `elle commence par « ${c.cap.slice(0,3)} »`],
     foundLabel: "capitales trouvées",
     missed: c => `${c.cap} (${c.name})` },
-  shape: { ...askCountry, label: "Formes", view: "shape", excludes: TINY,
+  shape: { ...askCountry, label: "Formes", view: "shape", keep: visible,
     title: "À qui est cette forme ?",
     lead: "La forme d'un pays s'affiche seule, sans ses voisins : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Forme ${i} sur ${n}` },
-  flag: { ...askCountry, label: "Drapeaux", view: "flag",
+  flag: { ...askCountry, label: "Drapeaux", view: "flag", keep: () => true,
     title: "À qui est ce drapeau ?",
     lead: "Un drapeau s'affiche : tapez le nom du pays en français. Bonne réponse, on passe au suivant ; sinon, réessayez.",
     prompt: (c,i,n) => `Drapeau ${i} sur ${n}` },
-  where: { ...askCountry, label: "Localiser", input: "click", excludes: TINY,
+  where: { ...askCountry, label: "Localiser", input: "click", keep: visible,
     showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
     title: "Où est ce pays ?",
     lead: "Un nom de pays s'affiche : cliquez sur ce pays sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
@@ -129,32 +130,51 @@ const modeOf = kind => MODES[kind] || MODES.pays;
 
 // Résultat : "empty", "ok", "typo" (acceptée avec une faute), "other" (réponse exacte d'un autre pays),
 // "country" (nom de pays alors que le mode attend autre chose), "bad".
+// Une faute de frappe n'est acceptée que si la saisie n'est pas au moins aussi proche d'un autre pays
+// (« Nigeri » est plus proche de Nigeria que de Niger : refusé pour le Niger).
 function check(guess,c,kind){
   const M = modeOf(kind), g = norm(guess);
   if(!g) return "empty";
-  const exact = LOOKUP[M.lookup].get(g);
+  const table = LOOKUP[M.lookup], exact = table.get(g);
   if(exact===c) return "ok";
   if(exact) return "other";
   if(M.wrongType && names.has(g)) return "country";
+  let best = Infinity;
   for(const n of M.answers(c)){
-    const t = norm(n), tol = t.length>=10?2:t.length>=5?1:0;
-    if(lev(g,t)<=tol) return "typo";
+    const t = norm(n), d = lev(g,t), tol = t.length>=10?2:t.length>=5?1:0;
+    if(d<=tol) best = Math.min(best,d);
   }
-  return "bad";
+  if(best===Infinity) return "bad";
+  for(const [k,o] of table) if(o!==c && lev(g,k)<=best) return "bad";
+  return "typo";
 }
 // l'autre pays dont la réponse exacte a été tapée (pour « Non, ce n'est pas … »)
 const otherOf = (guess,kind) => LOOKUP[modeOf(kind).lookup].get(norm(guess)) || null;
 
-const poolFor = (set,kind) => { const ex = modeOf(kind).excludes; return C.filter(c=>(set==="all"||c.eu) && !ex.includes(c.id)).map(c=>c.id); };
+// la série : les pays de la région jouables dans le mode
+const poolFor = (set,kind) => { const R = REGIONS[set] || REGIONS.europe, M = modeOf(kind); return C.filter(c=>R.has(c) && M.keep(c)).map(c=>c.id); };
 
-// silhouette : garde un polygone (par son centroïde) s'il est en Europe ; tout pour la Russie.
-// Retire l'outre-mer, les Açores, Madère, les Canaries, le Svalbard ; garde l'Islande.
-function keepPolygon(countryId, lon, lat){
-  return countryId==="643" || (lat>=34 && lat<=72 && lon<=50 && (lon>-20 || lat>60));
+// Corps principal d'un pays, pour sa silhouette et le cadrage de la carte : le plus grand polygone,
+// et les autres s'ils sont assez proches de lui (îles côtières). Retire l'outre-mer, les Açores,
+// les Canaries, Hawaï, les Galápagos… La Russie garde Kaliningrad : la distance tolérée grandit
+// avec la taille du pays. geo : {area, centroid, distance} de d3-geo. id : pays, pour OUTLYING.
+// Exceptions que la règle ne voit pas : la Norvège est si allongée que le Svalbard passe le seuil.
+const OUTLYING = {"578": ([lon,lat]) => lat > 70.5 || lon < 0};   // Svalbard, Jan Mayen
+function mainPolygons(polys, geo, id){
+  const poly = p => ({type:"Polygon",coordinates:p});
+  const far = OUTLYING[id];
+  if(far) polys = polys.filter(p => !far(geo.centroid(poly(p))));
+  if(polys.length<=1) return polys;
+  const main = polys.reduce((a,b)=>geo.area(poly(b))>geo.area(poly(a))?b:a);
+  const c0 = geo.centroid(poly(main));
+  const radius = Math.max(...main[0].map(v=>geo.distance(c0,v)));
+  const limit = Math.max(800/6371, 1.5*radius);   // en radians
+  return polys.filter(p => p===main || geo.distance(c0, geo.centroid(poly(p)))<=limit);
 }
 
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
-const api = {C,byId,CAPALT,ISO2,ALIAS,BY_NAME,CROP,TINY,MODES,names,caps,norm,lev,check,otherOf,poolFor,countryIdOf,keepPolygon,fmtT};
+const TINY = C.filter(c=>c.tiny).map(c=>c.id);
+const api = {C,byId,ALIAS,BY_NAME,REGIONS,MODES,TINY,names,caps,norm,lev,check,otherOf,poolFor,projOf,cropFor,countryIdOf,mainPolygons,fmtT};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);

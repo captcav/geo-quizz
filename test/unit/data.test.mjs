@@ -1,4 +1,4 @@
-// Cohérence des données du quiz : identifiants, noms, drapeaux, séries.
+// Cohérence des données du quiz : identifiants, noms, capitales, drapeaux, régions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,13 +6,42 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import core from "../../jeu/core.js";
 
-const { C, byId, CAPALT, ISO2, ALIAS, BY_NAME, TINY, names, caps, norm, poolFor, fmtT } = core;
+const { C, byId, ALIAS, BY_NAME, REGIONS, TINY, names, caps, norm, poolFor, fmtT } = core;
 const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../jeu");
 
-test("47 pays, dont les 27 de l'UE, identifiants uniques", () => {
-  assert.equal(C.length, 47);
-  assert.equal(byId.size, 47);
-  assert.equal(C.filter(c => c.eu).length, 27);
+test("202 pays et territoires, identifiants et codes uniques", () => {
+  assert.equal(C.length, 202);
+  assert.equal(byId.size, 202);
+  assert.equal(new Set(C.map(c => c.iso)).size, 202);
+  for (const c of C) {
+    assert.match(c.id, /^(\d{3}|XK)$/, `id de ${c.name}`);
+    assert.match(c.iso, /^[A-Z]{2}$/, `code ISO de ${c.name}`);
+    assert.ok(c.name && c.cap, `nom et capitale de ${c.iso}`);
+    assert.ok(c.continents.length >= 1 && c.continents.every(k => ["eu", "af", "as", "na", "sa", "oc"].includes(k)), c.name);
+  }
+});
+
+test("séries par région, en mode Pays (pays dessinés sur la carte)", () => {
+  const n = k => poolFor(k, "pays").length;
+  assert.deepEqual(
+    Object.fromEntries(Object.keys(REGIONS).map(k => [k, n(k)])),
+    { europe: 47, eu: 27, africa: 55, asia: 49, namerica: 25, samerica: 13, oceania: 14, world: 201 });
+  // Tuvalu n'est pas sur la carte : seulement en mode Drapeaux
+  assert.equal(poolFor("world", "flag").length, 202);
+  assert.equal(poolFor("oceania", "flag").length, 15);
+});
+
+test("la Russie et la Turquie sont en Europe et en Asie", () => {
+  for (const id of ["643", "792"]) {
+    assert.ok(poolFor("europe", "pays").includes(id));
+    assert.ok(poolFor("asia", "pays").includes(id));
+  }
+});
+
+test("séries de l'Europe inchangées : 47 / 27, et 44 / 27 en mode Formes (micro-États exclus)", () => {
+  assert.equal(poolFor("europe", "shape").length, 44);
+  assert.equal(poolFor("eu", "shape").length, 27);
+  for (const id of ["336", "492", "674"]) assert.ok(TINY.includes(id) && !poolFor("europe", "shape").includes(id));
 });
 
 test("aucun nom ni alias partagé entre deux pays (sinon une réponse en écraserait une autre)", () => {
@@ -28,20 +57,14 @@ test("aucun nom ni alias partagé entre deux pays (sinon une réponse en écrase
   assert.ok(names.size > C.length && caps.size > C.length);
 });
 
-test("les tables annexes ne visent que des pays existants", () => {
-  for (const id of Object.keys(CAPALT)) assert.ok(byId.has(id), `CAPALT ${id}`);
-  for (const id of Object.keys(ISO2)) assert.ok(byId.has(id), `ISO2 ${id}`);
+test("les tables de rattachement ne visent que des pays existants", () => {
   for (const id of Object.values(ALIAS)) assert.ok(byId.has(id), `ALIAS → ${id}`);
   for (const id of Object.values(BY_NAME)) assert.ok(byId.has(id), `BY_NAME → ${id}`);
-  for (const id of TINY) assert.ok(byId.has(id), `TINY ${id}`);
 });
 
 test("chaque pays a un drapeau, et chaque drapeau sert", () => {
   const files = new Set(fs.readdirSync(path.join(JEU, "flags")).filter(f => f.endsWith(".svg")));
-  for (const c of C) {
-    assert.match(c.iso ?? "", /^[A-Z]{2}$/, `code ISO de ${c.name}`);
-    assert.ok(files.has(`${c.iso}.svg`), `flags/${c.iso}.svg pour ${c.name}`);
-  }
+  for (const c of C) assert.ok(files.has(`${c.iso}.svg`), `flags/${c.iso}.svg pour ${c.name}`);
   assert.equal(files.size, C.length);
 });
 
@@ -49,16 +72,8 @@ test("les drapeaux sont des SVG sans script ni ressource externe", () => {
   for (const f of fs.readdirSync(path.join(JEU, "flags"))) {
     const svg = fs.readFileSync(path.join(JEU, "flags", f), "utf8");
     assert.match(svg, /^<svg[\s>]/, f);
-    assert.doesNotMatch(svg, /<script|\son\w+=|href="http|<image|<foreignObject/i, f);
+    assert.doesNotMatch(svg, /<script|\son\w+=|href=|<image|<foreignObject|url\(|@import/i, f);
   }
-});
-
-test("séries : 47 / 27, et 44 / 27 en mode Formes (micro-États exclus)", () => {
-  assert.equal(poolFor("all", "pays").length, 47);
-  assert.equal(poolFor("eu", "pays").length, 27);
-  assert.equal(poolFor("all", "shape").length, 44);
-  assert.equal(poolFor("eu", "shape").length, 27);
-  for (const id of TINY) assert.ok(!poolFor("all", "shape").includes(id));
 });
 
 test("format du chronomètre", () => {
@@ -67,7 +82,12 @@ test("format du chronomètre", () => {
   assert.equal(fmtT(3_725_000), "1:02:05");
 });
 
-test("les capitales homonymes de leur pays sont les seules collisions pays/capitale", () => {
-  const same = C.filter(c => names.has(norm(c.cap))).map(c => c.name).sort();
-  assert.deepEqual(same, ["Luxembourg", "Monaco", "Saint-Marin", "Vatican"]);
+test("capitales homonymes de leur pays : la liste est connue", () => {
+  const same = C.filter(c => names.has(norm(c.cap))).map(c => c.name).sort((a, b) => a.localeCompare(b, "fr"));
+  assert.deepEqual(same, ["Djibouti", "Guatemala", "Koweït", "Luxembourg", "Monaco", "Panama", "Saint-Marin", "Sao Tomé-et-Principe", "Singapour", "Vatican"]);
+});
+
+test("les territoires et États à reconnaissance partielle portent leur statut", () => {
+  const withStatus = C.filter(c => c.status).map(c => c.iso).sort();
+  assert.deepEqual(withStatus, ["EH", "FK", "GL", "NC", "PR", "PS", "TW", "XK"]);
 });

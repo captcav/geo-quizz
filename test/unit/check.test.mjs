@@ -27,6 +27,9 @@ test("mode Pays : bonne réponse, alias, faute de frappe, autre pays, inconnu, v
   assert.equal(check("FRANCE", FR, "pays"), "ok");
   assert.equal(check("hollande", byId.get("528"), "pays"), "ok");
   assert.equal(check("République tchèque", byId.get("203"), "pays"), "ok");
+  assert.equal(check("RDC", byId.get("180"), "pays"), "ok");
+  assert.equal(check("Myanmar", byId.get("104"), "pays"), "ok");
+  assert.equal(check("cote d'ivoire", byId.get("384"), "pays"), "ok");
   assert.equal(check("Polgne", PL, "pays"), "typo");
   assert.equal(check("Allemagne", FR, "pays"), "other");
   assert.equal(check("Paris", FR, "pays"), "bad");
@@ -38,6 +41,10 @@ test("mode Capitales : bonne réponse, nom local, autre capitale, nom de pays", 
   assert.equal(check("Paris", FR, "cap"), "ok");
   assert.equal(check("Kiev", UA, "cap"), "ok");
   assert.equal(check("Kyiv", UA, "cap"), "ok");
+  assert.equal(check("Pékin", byId.get("156"), "cap"), "ok");
+  assert.equal(check("beijing", byId.get("156"), "cap"), "ok");
+  assert.equal(check("Le Caire", byId.get("818"), "cap"), "ok");
+  assert.equal(check("La Paz", byId.get("068"), "cap"), "ok");   // Bolivie : deux capitales
   assert.equal(check("la valette", MT, "cap"), "ok");
   assert.equal(check("Valletta", MT, "cap"), "ok");
   assert.equal(check("Varsovi", PL, "cap"), "typo");
@@ -67,6 +74,17 @@ test("le nom exact d'un autre pays n'est jamais accepté", () => {
     assert.equal(check(b.name, a, "pays"), "other", `${b.name} pour ${a.name}`);
     if (norm(b.cap) !== norm(a.cap)) assert.equal(check(b.cap, a, "cap"), "other", `${b.cap} pour ${a.cap}`);
   }
+});
+
+test("une faute de frappe ambiguë ou plus proche d'un autre pays est refusée", () => {
+  const NE = byId.get("562"), NG = byId.get("566");
+  assert.equal(check("Nigerria", NG, "pays"), "typo");
+  assert.equal(check("Nigerria", NE, "pays"), "bad");    // c'est Nigeria qui est visé
+  assert.equal(check("Nigerr", NE, "pays"), "typo");
+  assert.equal(check("Nigerr", NG, "pays"), "bad");
+  assert.equal(check("Nigeri", NG, "pays"), "bad");      // à égale distance de Niger et de Nigeria
+  assert.equal(check("Nigéria", NE, "pays"), "other");
+  assert.equal(check("Guiné", byId.get("624"), "pays"), "bad");   // presque « Guinée », pas Guinée-Bissau
 });
 
 test("la tolérance ne transforme pas un pays voisin par le nom en bonne réponse", () => {
