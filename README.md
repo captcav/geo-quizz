@@ -11,7 +11,9 @@ jeu/      le quiz : 4 modes (Pays, Capitales, Formes, Drapeaux)
 
 Le dossier `jeu/` est autonome :
 
-- `index.html` contient tout le HTML, le CSS et le JavaScript.
+- `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
+- `core.js` contient les données des pays et la logique pure (vérification des réponses,
+  séries, découpage des silhouettes), sans DOM : il est chargé par la page et par les tests.
 - `countries-50m.json` contient les frontières (TopoJSON).
 - `jeu/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
 - `jeu/licenses/` contient les licences des données redistribuées (frontières, drapeaux).
@@ -45,18 +47,39 @@ python3 -m http.server 8000
   caché) et bilan de fin.
 - **Sauvegarde :** la partie en cours est enregistrée dans le `localStorage` du navigateur.
 
-### Organisation du code (`jeu/index.html`)
+### Organisation du code
 
-- `C` est le tableau des pays : id ISO numérique, nom, capitale, UE, noms alternatifs. Il est
+- `C` (dans `core.js`) est le tableau des pays : id ISO numérique, nom, capitale, UE, noms alternatifs. Il est
   complété par `CAPALT` (autres noms des capitales) et `ISO2` (fichier du drapeau).
 - `S` contient l'état de la partie (mode, série, ordre, trouvés, passés, erreurs, temps).
-- `check()` normalise la saisie et la compare aux noms acceptés.
+- `check()` (dans `core.js`) normalise la saisie et la compare aux noms acceptés.
 - `paint()` colore la carte, `ui()` met à jour le panneau, `drawShape()` / `drawFlag()`
   affichent le calque des modes Formes et Drapeaux.
 
 Deux entités n'ont pas d'id numérique dans les données de frontières : elles sont reconnues
 par leur nom (`BY_NAME`). Le Kosovo porte l'id `XK` dans le code, et le nord de Chypre
 (« N. Cyprus ») est rattaché à Chypre.
+
+## Tests
+
+```bash
+npm install          # une fois : Playwright, d3-geo, topojson-client
+npm test             # tout
+npm run test:unit    # tests unitaires (node --test), sans navigateur
+npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome installé)
+```
+
+- `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), cohérence des données
+  (noms, alias, drapeaux, séries) et silhouettes calculées sur les vraies frontières
+  (Chypre entière, outre-mer retiré…).
+- `test/e2e/` : joue une partie dans chacun des 4 modes. Les tests vérifient que le pays à
+  deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
+  après rechargement, une partie complète jusqu'au bilan, et l'absence de défilement horizontal
+  sur téléphone.
+
+Les tests e2e servent `jeu/` sur `localhost:4173`, et la page charge D3 depuis jsDelivr : il
+faut une connexion réseau. La page expose `window.__geoQuiz` (lecture seule : état de la partie
+et pays à deviner) pour que les tests sachent quoi répondre.
 
 ## Publication
 

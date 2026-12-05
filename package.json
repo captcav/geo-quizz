@@ -1,0 +1,17 @@
+{
+  "name": "geo-quizz",
+  "private": true,
+  "license": "MIT",
+  "description": "Quiz de géographie sur les pays d'Europe (D3.js)",
+  "scripts": {
+    "serve": "python3 -m http.server 4173 -d jeu",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"test/unit/*.test.mjs\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "d3-geo": "3.1.2",
+    "topojson-client": "3.1.0"
+  }
+}

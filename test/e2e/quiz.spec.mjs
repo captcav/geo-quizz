@@ -1,0 +1,190 @@
+// Joue une partie dans chacun des 4 modes, dans un vrai navigateur.
+import { test, expect } from "@playwright/test";
+
+// Ordre fixé pour des tests reproductibles : France, Allemagne, Italie, puis le reste.
+const FIRST = ["250", "276", "380"];
+
+// Pose une partie enregistrée avant le chargement (une seule fois par onglet, pour que reload la garde).
+async function seed(page, { kind = "pays", set = "all", order } = {}) {
+  await page.addInitScript(([state]) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("eu-quiz", JSON.stringify(state));
+  }, [{ set, kind, order: order ?? FIRST, idx: 0, found: [], skipped: [], errors: 0, hint: 0, elapsed: 0 }]);
+}
+
+async function open(page) {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto("/");
+  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("path.land").first()).toBeAttached();
+  return errors;
+}
+
+const answer = async (page, text) => {
+  await page.fill("#answer", text);
+  await page.press("#answer", "Enter");
+};
+
+// Le pays à deviner, lu dans la page (crochet de test en lecture seule).
+const current = page => page.evaluate(() => window.__geoQuiz.current());
+
+// Le pays à deviner est-il visible au premier plan quelque part sur la carte ?
+// Balaye une grille de points sur la carte : si un calque le recouvre, aucun point ne le touche.
+// (Le centre de son rectangle ne suffit pas : la France des données inclut l'outre-mer.)
+async function targetIsOnTop(page) {
+  await page.waitForTimeout(900); // fin de l'animation de zoom
+  return page.evaluate(() => {
+    const f = document.getElementById("fig").getBoundingClientRect();
+    const bottom = Math.min(f.bottom, innerHeight);
+    for (let x = f.left + 4; x < f.right; x += 12)
+      for (let y = f.top + 4; y < bottom; y += 12)
+        if (document.elementFromPoint(x, y)?.classList.contains("target")) return true;
+    return false;
+  });
+}
+
+test("la page se charge sans erreur et le chronomètre tourne", async ({ page }) => {
+  const errors = await open(page);
+  await expect(page.locator("#s-left")).toHaveText("47");
+  expect(await page.locator("path.land").count()).toBeGreaterThan(40);
+  await expect(page.locator("#s-time")).not.toHaveText("0:00", { timeout: 3000 });
+  expect(errors).toEqual([]);
+});
+
+test("mode Pays : le pays en rose est visible, bonne et mauvaise réponses", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await expect(page.locator("#shape")).toBeHidden();
+  await expect(page.locator("#flag")).toBeHidden();
+  expect(await targetIsOnTop(page)).toBe(true);
+
+  await answer(page, "Allemagne");
+  await expect(page.locator("#fb")).toHaveText("Non, ce n'est pas Allemagne. Réessayez.");
+  await expect(page.locator("#s-err")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("Pays 1 sur 3");
+
+  await answer(page, "france");
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est France !");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("Pays 2 sur 3");
+  expect((await current(page)).name).toBe("Allemagne");
+});
+
+test("mode Capitales : invite, nom local accepté, messages ciblés", async ({ page }) => {
+  await seed(page, { kind: "cap" });
+  await open(page);
+  await expect(page.locator("#title")).toHaveText("Quelle est cette capitale ?");
+  await expect(page.locator("#prompt")).toHaveText("France");
+  await expect(page.locator("#sub")).toHaveText("Quelle est sa capitale ? (1 sur 3)");
+  expect(await targetIsOnTop(page)).toBe(true);
+
+  await answer(page, "France");
+  await expect(page.locator("#fb")).toContainText("on cherche sa capitale");
+  await answer(page, "Berlin");
+  await expect(page.locator("#fb")).toHaveText("Non, Berlin est la capitale de Allemagne. Réessayez.");
+  await answer(page, "Paris");
+  await expect(page.locator("#fb")).toHaveText("Oui, la capitale de France est Paris !");
+  await expect(page.locator("#prompt")).toHaveText("Allemagne");
+});
+
+test("mode Formes : silhouette seule, sans outils de zoom, 44 pays", async ({ page }) => {
+  await seed(page, { kind: "shape" });
+  await open(page);
+  await expect(page.locator("#shape")).toBeVisible();
+  await expect(page.locator(".tools")).toBeHidden();
+  await expect(page.locator("#set-all")).toHaveText("Toute l'Europe (44)");
+  const box = await page.locator("#shape path.sil").boundingBox();
+  expect(box.width).toBeGreaterThan(150);
+  expect(box.height).toBeGreaterThan(150);
+
+  await answer(page, "France");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 3");
+});
+
+test("mode Drapeaux : le bon drapeau est chargé, puis le suivant", async ({ page }) => {
+  await seed(page, { kind: "flag" });
+  await open(page);
+  const img = page.locator("#flag-img");
+  await expect(page.locator("#flag")).toBeVisible();
+  await expect(img).toHaveAttribute("src", "flags/FR.svg");
+  await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+
+  await answer(page, "France");
+  await expect(img).toHaveAttribute("src", "flags/DE.svg");
+  await expect(page.locator("#prompt")).toHaveText("Drapeau 2 sur 3");
+});
+
+test("revenir au mode Pays après Formes et Drapeaux réaffiche la carte", async ({ page }) => {
+  await seed(page, { kind: "flag" });
+  await open(page);
+  await page.click("#kind-shape");
+  await page.click("#kind-pays");
+  await expect(page.locator("#shape")).toBeHidden();
+  await expect(page.locator("#flag")).toBeHidden();
+  await expect(page.locator(".tools")).toBeVisible();
+  expect(await targetIsOnTop(page)).toBe(true);
+});
+
+test("Indice puis Passer", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : sa capitale est Paris.");
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toContainText("commence par « Fr »");
+  await page.click("#skip");
+  await expect(page.locator("#fb")).toHaveText("C'était France.");
+  await expect(page.locator("#s-left")).toHaveText("2");
+  await expect(page.locator("#s-found")).toHaveText("0");
+});
+
+test("changer de mode lance une nouvelle partie", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await answer(page, "France");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await page.click("#kind-cap");
+  await expect(page.locator("#s-found")).toHaveText("0");
+  await expect(page.locator("#s-left")).toHaveText("47");
+  await expect(page.locator("#kind-cap")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("la partie reprend après un rechargement", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await answer(page, "France");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await page.reload();
+  await expect(page.locator("#load")).toHaveCount(0);
+  await expect(page.locator("#s-found")).toHaveText("1");
+  await expect(page.locator("#prompt")).toHaveText("Pays 2 sur 3");
+});
+
+test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", async ({ page }) => {
+  await open(page);
+  await page.click("#kind-flag");
+  await page.click("#set-eu");
+  for (let i = 0; i < 27; i++) await answer(page, (await current(page)).name);
+  const end = page.locator("#end");
+  await expect(end).toBeVisible();
+  await expect(end).toContainText("Sans faute !");
+  await expect(end).toContainText("27 pays trouvés sur 27 (100 %), 0 erreur");
+  const t = await page.locator("#s-time").textContent();
+  await page.waitForTimeout(1300);
+  await expect(page.locator("#s-time")).toHaveText(t); // chronomètre arrêté
+  await expect(page.locator("#answer")).toBeDisabled();
+});
+
+test("aucun défilement horizontal sur téléphone, dans chaque mode", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await open(page);
+  for (const kind of ["pays", "cap", "shape", "flag"]) {
+    await page.click(`#kind-${kind}`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, kind).toBeLessThanOrEqual(0);
+  }
+});
