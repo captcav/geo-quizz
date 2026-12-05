@@ -49,6 +49,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Pages fait garder les fichiers 10 min par le navigateur : sans numéro de version, une
+      # nouvelle index.html peut tourner avec l'ancien core.js resté en cache. On suffixe donc
+      # les scripts du projet par le commit, et on échoue si le marquage n'a pas été trouvé.
+      - name: Numéroter les scripts par version
+        run: |
+          sed -i -E 's#src="(data|core)\.js"#src="\1.js?v=${{ github.sha }}"#' jeu/index.html
+          test "$(grep -c '\.js?v=${{ github.sha }}"' jeu/index.html)" -eq 2
       - uses: actions/upload-pages-artifact@v3
         with:
           path: jeu

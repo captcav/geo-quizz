@@ -135,7 +135,10 @@ et pays à deviner) pour que les tests sachent quoi répondre.
 
 À chaque push sur `main`, le workflow `.github/workflows/pages.yml` lance les tests unitaires
 et de bout en bout, puis publie le dossier `jeu/` s'ils passent. Si un test échoue, rien
-n'est publié et la version en ligne reste la précédente. Les pull requests sont testées mais
+n'est publié et la version en ligne reste la précédente. Au moment de publier, `data.js` et
+`core.js` sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le navigateur garde les
+fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
+ancien script. Les pull requests sont testées mais
 pas publiées.
 
 **Artifact Claude** : le dossier `jeu/` y est aussi publié tel quel, JSON et drapeaux compris,
