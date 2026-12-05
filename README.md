@@ -1,0 +1,73 @@
+# geo-quizz
+
+Quiz de géographie sur les pays d'Europe.
+Une page web statique en D3.js : pas de serveur, pas de build, rien à installer.
+
+## Contenu
+
+```
+jeu/      le quiz : 4 modes (Pays, Capitales, Formes, Drapeaux)
+```
+
+Le dossier `jeu/` est autonome :
+
+- `index.html` contient tout le HTML, le CSS et le JavaScript.
+- `countries-50m.json` contient les frontières (TopoJSON).
+- `jeu/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
+
+## Lancer en local
+
+La page charge ses fichiers avec `fetch`, ce qui ne fonctionne pas en `file://`.
+Il faut donc passer par un petit serveur :
+
+```bash
+cd jeu
+python3 -m http.server 8000
+# puis ouvrir http://localhost:8000
+```
+
+## Le quiz
+
+| Mode | Ce qui s'affiche | Ce qu'on tape |
+|---|---|---|
+| Pays | le pays en rose sur la carte | son nom |
+| Capitales | le pays en rose et son nom | sa capitale |
+| Formes | la silhouette seule du pays | son nom |
+| Drapeaux | le drapeau | le nom du pays |
+
+- **Séries :** toute l'Europe (47 pays) ou l'Union européenne (27). Le mode Formes exclut
+  le Vatican, Monaco et Saint-Marin, trop petits à cette échelle.
+- **Saisie tolérante :** les accents, majuscules, tirets et articles sont ignorés, une petite
+  faute de frappe est acceptée (distance de Levenshtein), et les noms courants ou locaux sont
+  reconnus (Hollande, Kiev, Wien…).
+- **Aides :** indice, possibilité de passer, score, chronomètre (en pause quand l'onglet est
+  caché) et bilan de fin.
+- **Sauvegarde :** la partie en cours est enregistrée dans le `localStorage` du navigateur.
+
+### Organisation du code (`jeu/index.html`)
+
+- `C` est le tableau des pays : id ISO numérique, nom, capitale, UE, noms alternatifs. Il est
+  complété par `CAPALT` (autres noms des capitales) et `ISO2` (fichier du drapeau).
+- `S` contient l'état de la partie (mode, série, ordre, trouvés, passés, erreurs, temps).
+- `check()` normalise la saisie et la compare aux noms acceptés.
+- `paint()` colore la carte, `ui()` met à jour le panneau, `drawShape()` / `drawFlag()`
+  affichent le calque des modes Formes et Drapeaux.
+
+Le Kosovo n'a pas d'id numérique dans les données de frontières : il est reconnu par son nom
+et porte l'id `XK` dans le code.
+
+## Publication
+
+Le quiz est publié comme artifact Claude. Le dossier `jeu/` est publié tel quel, JSON et
+drapeaux compris, parce que la page ne peut charger que ses propres fichiers et quelques CDN.
+
+https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
+
+## Sources et licences
+
+- Frontières : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
+  [world-atlas 2.0.2](https://github.com/topojson/world-atlas) (ISC).
+- Drapeaux : [country-flag-icons 1.5.13](https://gitlab.com/catamphetamine/country-flag-icons)
+  (MIT). Les emblèmes y sont simplifiés.
+- Bibliothèques, chargées depuis jsDelivr : [D3.js 7.9.0](https://d3js.org/) (ISC) et
+  [topojson-client 3.1.0](https://github.com/topojson/topojson-client) (ISC).

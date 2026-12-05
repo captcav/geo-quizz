@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz des pays d'Europe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game, calm atlas with one bright pin
+   IDEA an atlas plate where the pink country is the question
+   PICTURE the D3 map of Europe; found countries light up sky blue
+   COLOUR deep sea #0a2540 in both themes, sky #8fd3ff found, pink #ff5c8a target, amber #ffb36b skipped
+   TYPE Hanken Grotesk 300 very large + Hanken Grotesk
+   LAYOUT laptop: map 2/3 left, question panel right; phone: map then answer box */
+:root{color-scheme:dark;--bg:#0a2540;--sea:#0d2c4c;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--non:#3f6488;--far:#16395d;--pink:#ff5c8a;--skip:#ffb36b;--ok:#7ee0a3;--line:rgba(143,211,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
+header{padding-bottom:0}
+h1{font-weight:300;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lead{margin:0;color:var(--mute);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"set ." "fig side";gap:12px 24px;max-width:1400px;align-items:start}
+.fig{grid-area:fig}
+aside{grid-area:side}
+.fig{position:relative;min-height:420px;height:min(74vh,720px);background:var(--sea);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#shape{background:var(--sea);cursor:default}
+#shape .sil{fill:var(--pink);stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+#shape .shadow{fill:#061a2e}
+#flag{position:absolute;inset:0;display:grid;place-items:center;background:var(--sea);padding:8%}
+#flag img{width:min(100%,560px);aspect-ratio:3/2;object-fit:fill;border-radius:4px;box-shadow:8px 10px 0 #061a2e;outline:1px solid rgba(255,255,255,.35)}
+.land{stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .3s}
+.target{fill:var(--pink)!important;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{fill-opacity:.55}}
+.grat{fill:none;stroke:var(--line);stroke-width:.5;vector-effect:non-scaling-stroke}
+.ring{fill:none;stroke:var(--pink);stroke-width:2;vector-effect:non-scaling-stroke}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#0a2540;padding:4px 10px;border-radius:4px;font-weight:600;font-size:14px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+button{font:inherit;color:var(--ink);background:rgba(10,37,64,.85);border:1px solid var(--line);border-radius:4px;min-width:44px;min-height:44px;cursor:pointer;padding:0 14px}
+button:hover{border-color:var(--sky)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.tools button{font-size:20px;line-height:1;padding:0}
+aside{display:flex;flex-direction:column;gap:16px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.mapcol{display:contents}
+.mapcol .seg{grid-area:set;max-width:460px}
+.seg button{border-radius:0;font-size:15px}
+.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}.seg button+button{border-left:0}
+.seg button:hover{border-color:var(--line);background:#1c4670}
+.seg button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700}
+.seg button[aria-pressed=true]:hover{background:#b3e3ff}
+.q{border-top:3px solid var(--pink);padding-top:12px}
+.q h2{font-weight:300;font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+form{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:48px}
+.submit{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.sub{margin:-6px 0 12px;color:var(--mute)}
+.fb{min-height:3.1em;margin:10px 0 0;font-weight:600}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--pink)}.fb.info{color:var(--skip)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.score b{display:block;font-size:28px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
+.score span{font-size:13px;color:var(--mute)}
+.bar{height:8px;background:var(--far);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.end{position:absolute;inset:auto 16px 16px 16px;background:rgba(10,37,64,.94);border:1px solid var(--sky);border-radius:6px;padding:18px 20px}
+.end h2{margin:0 0 6px;font-weight:300;font-size:32px;line-height:1.1}
+.end p{margin:0 0 12px;color:var(--mute)}
+.missed{font-size:14px;color:var(--mute);margin:0}
+footer{font-size:13px;color:var(--mute);padding-top:0}
+footer a{color:var(--sky)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"set" "fig" "side";row-gap:16px}.fig{height:52vh;min-height:320px}}
+@media(prefers-reduced-motion:reduce){.land{transition:none}.target{animation:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1 id="title">Quel est ce pays ?</h1>
+  <p class="lead" id="lead">Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.</p>
+</header>
+<main class="band">
+  <div class="mapcol">
+  <div class="seg" role="group" aria-label="Pays à deviner">
+      <button id="set-all" aria-pressed="true">Toute l'Europe (47)</button>
+      <button id="set-eu" aria-pressed="false">Union européenne (27)</button>
+    </div>
+  <div class="fig" id="fig">
+    <div class="load" id="load">Chargement des frontières…</div>
+    <svg id="map" role="img" aria-label="Carte des pays d'Europe, le pays à deviner est en rose"></svg>
+    <svg id="shape" style="display:none" role="img" aria-label="Forme du pays à deviner"></svg>
+    <div id="flag" style="display:none"><img id="flag-img" alt="Drapeau du pays à deviner"></div>
+    <div class="tip" id="tip"></div>
+    <div class="tools">
+      <button id="zin" aria-label="Zoomer">+</button>
+      <button id="zout" aria-label="Dézoomer">−</button>
+      <button id="zfocus" aria-label="Recentrer sur le pays à deviner" style="font-size:16px">◎</button>
+    </div>
+    <div class="end" id="end" hidden></div>
+  </div>
+  </div>
+  <aside>
+    <div class="seg" role="group" aria-label="Que faut-il deviner ?">
+      <button id="kind-pays" aria-pressed="true">Pays</button>
+      <button id="kind-cap" aria-pressed="false">Capitales</button>
+      <button id="kind-shape" aria-pressed="false">Formes</button>
+      <button id="kind-flag" aria-pressed="false">Drapeaux</button>
+    </div>
+    <section class="q">
+      <h2 id="prompt">Quel est ce pays ?</h2>
+      <p class="sub" id="sub" hidden></p>
+      <form id="form" autocomplete="off">
+        <input id="answer" type="text" aria-label="Nom du pays" placeholder="Nom du pays" autocapitalize="words" spellcheck="false">
+        <button class="submit" type="submit">Valider</button>
+      </form>
+      <p class="fb" id="fb" aria-live="polite"></p>
+      <div class="row">
+        <button id="hint" type="button">Indice</button>
+        <button id="skip" type="button">Passer</button>
+        <button id="restart" type="button">Recommencer</button>
+      </div>
+    </section>
+    <div class="score">
+      <div><b id="s-found">0</b><span>trouvés</span></div>
+      <div><b id="s-err">0</b><span>erreurs</span></div>
+      <div><b id="s-left">0</b><span>restants</span></div>
+      <div><b id="s-time">0:00</b><span>temps</span></div>
+    </div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <div class="legend">
+      <span><i style="background:var(--pink)"></i>À deviner</span>
+      <span><i style="background:var(--sky)"></i>Trouvé</span>
+      <span><i style="background:var(--skip)"></i>Passé</span>
+      <span><i style="background:var(--non)"></i>À venir</span>
+    </div>
+  </aside>
+</main>
+<footer class="band">
+  Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, République tchèque, Bélarus… ; pour les capitales, Kiev, Valletta, Wien, Praha…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+// id, nom, capitale, membre UE, autres noms acceptés
+const C = [
+  ["008","Albanie","Tirana",0],["020","Andorre","Andorre-la-Vieille",0],["276","Allemagne","Berlin",1],
+  ["040","Autriche","Vienne",1],["056","Belgique","Bruxelles",1],["112","Biélorussie","Minsk",0,["Bélarus","Belarus"]],
+  ["070","Bosnie-Herzégovine","Sarajevo",0,["Bosnie"]],["100","Bulgarie","Sofia",1],["196","Chypre","Nicosie",1],
+  ["191","Croatie","Zagreb",1],["208","Danemark","Copenhague",1],["724","Espagne","Madrid",1],
+  ["233","Estonie","Tallinn",1],["246","Finlande","Helsinki",1],["250","France","Paris",1],
+  ["300","Grèce","Athènes",1],["348","Hongrie","Budapest",1],["372","Irlande","Dublin",1,["Eire"]],
+  ["352","Islande","Reykjavik",0],["380","Italie","Rome",1],["XK","Kosovo","Pristina",0],
+  ["428","Lettonie","Riga",1],["438","Liechtenstein","Vaduz",0],["440","Lituanie","Vilnius",1],
+  ["442","Luxembourg","Luxembourg",1],["807","Macédoine du Nord","Skopje",0,["Macédoine"]],["470","Malte","La Valette",1],
+  ["498","Moldavie","Chișinău",0,["Moldova"]],["492","Monaco","Monaco",0],["499","Monténégro","Podgorica",0],
+  ["578","Norvège","Oslo",0],["528","Pays-Bas","Amsterdam",1,["Hollande"]],["616","Pologne","Varsovie",1],
+  ["620","Portugal","Lisbonne",1],["642","Roumanie","Bucarest",1],["826","Royaume-Uni","Londres",0,["Grande-Bretagne","UK"]],
+  ["643","Russie","Moscou",0],["674","Saint-Marin","Saint-Marin",0],["688","Serbie","Belgrade",0],
+  ["703","Slovaquie","Bratislava",1],["705","Slovénie","Ljubljana",1],["752","Suède","Stockholm",1],
+  ["756","Suisse","Berne",0],["203","Tchéquie","Prague",1,["République tchèque"]],["792","Turquie","Ankara",0,["Türkiye"]],
+  ["804","Ukraine","Kyiv",0],["336","Vatican","Vatican",0,["Cité du Vatican","Saint-Siège"]]
+].map(([id,name,cap,eu,alt=[]])=>({id,name,cap,eu:!!eu,alt}));
+const byId = new Map(C.map(c=>[c.id,c]));
+// autres noms acceptés pour les capitales (nom local ou anglais)
+const CAPALT = {"804":["Kiev"],"498":["Chisinau","Kichinev"],"020":["Andorra la Vella"],"470":["Valletta"],"616":["Warszawa","Warsaw"],"642":["Bucuresti"],"688":["Beograd"],"203":["Praha"],"040":["Wien"],"620":["Lisboa"],"208":["Kobenhavn","Copenhagen"],"056":["Brussel","Brussels"],"300":["Athina","Athens"],"380":["Roma"],"643":["Moskva","Moscow"],"756":["Bern"],"336":["Cité du Vatican"],"674":["San Marino"],"196":["Nicosia","Lefkosia"],"XK":["Prishtina"],"233":["Tallin"],"100":["Sofiya"],"008":["Tirane"],"826":["London"],"246":["Helsingfors"]};
+for(const c of C) c.capAlt = CAPALT[c.id] || [];
+// code ISO alpha-2 : nom du fichier du drapeau (flags/XX.svg, country-flag-icons, MIT)
+const ISO2 = {"008":"AL","020":"AD","276":"DE","040":"AT","056":"BE","112":"BY","070":"BA","100":"BG","196":"CY","191":"HR","208":"DK","724":"ES","233":"EE","246":"FI","250":"FR","300":"GR","348":"HU","372":"IE","352":"IS","380":"IT","XK":"XK","428":"LV","438":"LI","440":"LT","442":"LU","807":"MK","470":"MT","498":"MD","492":"MC","499":"ME","578":"NO","528":"NL","616":"PL","620":"PT","642":"RO","826":"GB","643":"RU","674":"SM","688":"RS","703":"SK","705":"SI","752":"SE","756":"CH","203":"CZ","792":"TR","804":"UA","336":"VA"};
+for(const c of C) c.iso = ISO2[c.id];
+const ALIAS = {"831":"826","832":"826","833":"826","292":"826","248":"246","234":"208"};
+const CROP = {"643":[[27,41],[60,70]],"792":[[26,36],[44,42]],"578":[[4,57.5],[31,71.5]],"250":[[-5.5,41.2],[9.8,51.2]]};
+
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z]+/g," ").trim().replace(/^(la|le|l|les) /,"");
+const names = new Map();
+for(const c of C) for(const n of [c.name,...c.alt]) names.set(norm(n),c);
+const caps = new Map();
+for(const c of C) for(const n of [c.cap,...c.capAlt]) caps.set(norm(n),c);
+function lev(a,b){
+  const d = Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j] = Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function check(guess,c,kind){
+  const g = norm(guess); if(!g) return "empty";
+  const exact = (kind==="cap"?caps:names).get(g);
+  if(exact===c) return "ok";
+  if(exact) return "other";
+  if(kind==="cap" && names.has(g)) return "country";
+  for(const n of kind==="cap" ? [c.cap,...c.capAlt] : [c.name,...c.alt]){
+    const t = norm(n), tol = t.length>=10?2:t.length>=5?1:0;
+    if(lev(g,t)<=tol) return "typo";
+  }
+  return "bad";
+}
+
+const $ = s=>document.getElementById(s);
+const svg = d3.select("#map"), fig = $("fig"), tip = $("tip");
+let feats=[], world=null, zoom, gRoot, projection, path;
+let S = null; // état du jeu : {set, order, idx, found, skipped, errors, hints}
+
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+// micro-États exclus des formes : à cette échelle ce ne sont que des points
+const TINY = ["336","492","674"];
+const poolFor = (set,kind) => C.filter(c=>(set==="all"||c.eu) && !(kind==="shape" && TINY.includes(c.id))).map(c=>c.id);
+function newGame(set, kind){
+  set = set || S?.set || "all"; kind = kind || S?.kind || "pays";
+  const pool = poolFor(set,kind);
+  S = {set, kind, order:shuffle(pool), idx:0, found:[], skipped:[], errors:0, hint:0, elapsed:0};
+  runStart = null;
+}
+// chronomètre : temps cumulé, en pause quand l'onglet est caché ou la partie finie
+let runStart = null;
+const elapsed = () => S.elapsed + (runStart!=null ? performance.now()-runStart : 0);
+const run = () => { if(runStart==null && world && current() && !document.hidden) runStart = performance.now(); };
+const pause = () => { if(runStart!=null){ S.elapsed += performance.now()-runStart; runStart = null; } };
+function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
+const tick = () => { $("s-time").textContent = fmtT(elapsed()); };
+const current = () => S.idx<S.order.length ? byId.get(S.order[S.idx]) : null;
+const countryOf = f => byId.get(ALIAS[f.id]||f.id) || (f.properties.name==="Kosovo"?byId.get("XK"):null);
+
+function fill(f){
+  const c = countryOf(f);
+  if(!c || !S.order.includes(c.id)) return "var(--far)";
+  if(S.found.includes(c.id)) return "var(--sky)";
+  if(S.skipped.includes(c.id)) return "var(--skip)";
+  return "var(--non)";
+}
+
+function paint(){
+  drawShape();
+  if(!gRoot) return;
+  const cur = current();
+  gRoot.selectAll("path.land").attr("fill",fill).classed("target",f=>cur && countryOf(f)===cur);
+  gRoot.selectAll("path.target").raise();
+  // cercle autour des tout petits pays pour qu'on les voie
+  gRoot.selectAll("circle.ring").remove();
+  if(cur){
+    const fs = feats.filter(f=>countryOf(f)===cur && !ALIAS[f.id]);
+    if(fs.length){
+      const fc = {type:"FeatureCollection",features:fs};
+      const [[x0,y0],[x1,y1]] = path.bounds(fc);
+      if(Math.max(x1-x0,y1-y0)<14){
+        const k = d3.zoomTransform(svg.node()).k;
+        gRoot.append("circle").attr("class","ring").attr("cx",(x0+x1)/2).attr("cy",(y0+y1)/2).attr("r",14/k);
+      }
+    }
+  }
+}
+
+function ui(){
+  const total = S.order.length, cur = current();
+  $("s-found").textContent = S.found.length;
+  $("s-err").textContent = S.errors;
+  $("s-left").textContent = total - S.found.length - S.skipped.length;
+  $("bar").innerHTML = `<i style="width:${S.found.length/total*100}%;background:var(--sky)"></i><i style="width:${S.skipped.length/total*100}%;background:var(--skip)"></i>`;
+  $("set-all").setAttribute("aria-pressed",S.set==="all"); $("set-eu").setAttribute("aria-pressed",S.set==="eu");
+  $("set-all").textContent = `Toute l'Europe (${poolFor("all",S.kind).length})`;
+  $("set-eu").textContent = `Union européenne (${poolFor("eu",S.kind).length})`;
+  const cap = S.kind==="cap", shape = S.kind==="shape", flag = S.kind==="flag";
+  $("kind-pays").setAttribute("aria-pressed",S.kind==="pays"); $("kind-cap").setAttribute("aria-pressed",cap); $("kind-shape").setAttribute("aria-pressed",shape); $("kind-flag").setAttribute("aria-pressed",flag);
+  document.querySelector(".tools").style.display = shape||flag ? "none" : "";
+  $("title").textContent = cap ? "Quelle est cette capitale ?" : shape ? "À qui est cette forme ?" : flag ? "À qui est ce drapeau ?" : "Quel est ce pays ?";
+  $("lead").textContent = cap ? "Un pays s'allume en rose : tapez le nom de sa capitale en français. Bonne réponse, on passe au suivant ; sinon, réessayez."
+    : shape ? "La forme d'un pays s'affiche seule, sans ses voisins : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez."
+    : flag ? "Un drapeau s'affiche : tapez le nom du pays en français. Bonne réponse, on passe au suivant ; sinon, réessayez."
+    : "Un pays s'allume en rose : tapez son nom en français. Bonne réponse, on passe au suivant ; sinon, réessayez.";
+  $("answer").placeholder = cap ? "Nom de la capitale" : "Nom du pays";
+  $("answer").setAttribute("aria-label",$("answer").placeholder);
+  $("prompt").textContent = !cur ? "Partie terminée" : cap ? cur.name : `${shape?"Forme":flag?"Drapeau":"Pays"} ${S.idx+1} sur ${total}`;
+  $("sub").hidden = !(cur && cap);
+  if(cur && cap) $("sub").textContent = `Quelle est sa capitale ? (${S.idx+1} sur ${total})`;
+  for(const id of ["answer","hint","skip"]) $(id).disabled = !cur;
+  document.querySelector(".submit").disabled = !cur;
+  const end = $("end");
+  if(!cur){
+    const pct = Math.round(S.found.length/total*100);
+    const missed = S.skipped.map(id=>{ const c=byId.get(id); return cap ? `${c.cap} (${c.name})` : c.name; });
+    end.innerHTML = `<h2>${pct===100&&!S.errors?"Sans faute !":"Bravo !"}</h2><p>${S.found.length} ${cap?"capitales trouvées":"pays trouvés"} sur ${total} (${pct} %), ${S.errors} erreur${S.errors>1?"s":""}, en ${fmtT(elapsed())}.</p>${missed.length?`<p class="missed">Passés : ${missed.map(n=>n.replace(/[&<>]/g,"")).join(", ")}</p>`:""}<div class="row" style="margin-top:12px"><button id="again" class="submit">Rejouer</button></div>`;
+    end.hidden = false;
+    $("again").onclick = ()=>{ newGame(); start(); };
+  } else end.hidden = true;
+}
+
+// forme seule du pays : parties hors d'Europe (outre-mer, Açores, Canaries…) retirées, sauf pour la Russie
+function silhouette(c){
+  const polys = [];
+  for(const f of feats) if(countryOf(f)===c && !ALIAS[f.id]){
+    const g = f.geometry; if(!g) continue;
+    for(const p of g.type==="Polygon" ? [g.coordinates] : g.type==="MultiPolygon" ? g.coordinates : []){
+      const [lon,lat] = d3.geoCentroid({type:"Polygon",coordinates:p});
+      if(c.id==="643" || (lat>=34 && lat<=72 && lon<=50 && (lon>-20 || lat>60))) polys.push(p);
+    }
+  }
+  return polys.length ? {type:"Feature",geometry:{type:"MultiPolygon",coordinates:polys}} : null;
+}
+function drawFlag(){
+  const on = !!(S && S.kind==="flag"), cur = S && current();
+  $("flag").style.display = on ? "" : "none";
+  if(!on) return;
+  const img = $("flag-img");
+  if(cur){ const src = `flags/${cur.iso}.svg`; if(img.getAttribute("src")!==src) img.setAttribute("src",src); img.style.visibility = ""; }
+  else img.style.visibility = "hidden";
+  // précharge le suivant
+  const nx = S.order[S.idx+1]; if(nx) new Image().src = `flags/${byId.get(nx).iso}.svg`;
+}
+function drawShape(){
+  drawFlag();
+  const el = $("shape"), cur = S && current();
+  const on = !!(S && S.kind==="shape" && world);
+  el.style.display = on ? "" : "none"; if(!on) return;
+  const sh = d3.select(el); sh.selectAll("*").remove();
+  const geo = cur && silhouette(cur); if(!geo) return;
+  const W = fig.clientWidth, H = fig.clientHeight, pad = Math.max(24, Math.min(W,H)*.1);
+  const [cx,cy] = d3.geoCentroid(geo);
+  const pr = d3.geoAzimuthalEqualArea().rotate([-cx,-cy]).fitExtent([[pad,pad],[W-pad,H-pad]],geo);
+  const d = d3.geoPath(pr)(geo);
+  sh.append("path").attr("class","shadow").attr("d",d).attr("transform","translate(6,8)");
+  sh.append("path").attr("class","sil").attr("d",d);
+}
+
+function feedback(text,kind){ const fb=$("fb"); fb.textContent=text; fb.className="fb "+kind; }
+
+function focusTarget(dur=750){
+  const cur = current(); if(!cur || !zoom) { if(zoom) svg.transition().duration(dur).call(zoom.transform,d3.zoomIdentity); return; }
+  const fs = feats.filter(f=>countryOf(f)===cur && !ALIAS[f.id]); if(!fs.length) return;
+  const W = fig.clientWidth, H = fig.clientHeight;
+  let x0,y0,x1,y1;
+  if(CROP[cur.id]){ const p=CROP[cur.id].map(projection); [x0,x1]=d3.extent(p,d=>d[0]); [y0,y1]=d3.extent(p,d=>d[1]); }
+  else [[x0,y0],[x1,y1]] = path.bounds({type:"FeatureCollection",features:fs});
+  // zoom modéré : le pays reste entouré de ses voisins
+  const k = Math.max(1, Math.min(2.5, 0.18/Math.max((x1-x0)/W,(y1-y0)/H)));
+  const t = d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  svg.transition().duration(reduce?0:dur).call(zoom.transform,t).on("end",paint);
+}
+
+function next(){ S.idx++; S.hint=0; if(!current()) pause(); save(); tick(); paint(); ui(); focusTarget(); $("answer").value=""; if(current()) $("answer").focus({preventScroll:true}); }
+
+function submit(e){
+  e.preventDefault();
+  const cur = current(); if(!cur) return;
+  const cap = S.kind==="cap";
+  const v = $("answer").value, r = check(v,cur,S.kind);
+  if(r==="empty"){ feedback(cap ? "Tapez un nom de capitale." : "Tapez un nom de pays.","info"); return; }
+  if(r==="ok"||r==="typo"){
+    S.found.push(cur.id);
+    const said = cap ? `Oui, la capitale de ${cur.name} est ${cur.cap}` : `Oui, c'est ${cur.name}`;
+    feedback(r==="ok" ? said+" !" : said+" (attention à l'orthographe).","good");
+    next();
+  } else {
+    S.errors++; save(); ui();
+    const other = (cap?caps:names).get(norm(v));
+    feedback(r==="country" ? "C'est un nom de pays : on cherche sa capitale. Réessayez."
+      : other ? (cap ? `Non, ${other.cap} est la capitale de ${other.name}. Réessayez.` : `Non, ce n'est pas ${other.name}. Réessayez.`)
+      : "Ce n'est pas ça. Réessayez.","bad");
+    const inp = $("answer"); inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.select();
+  }
+}
+
+function hint(){
+  const cur = current(); if(!cur) return;
+  S.hint = Math.min(S.hint+1,2); save();
+  if(S.kind==="cap") feedback(S.hint===1 ? `Indice : elle commence par « ${cur.cap.slice(0,1)} ».` : `Indice : elle commence par « ${cur.cap.slice(0,3)} ».`,"info");
+  else feedback(S.hint===1 ? `Indice : sa capitale est ${cur.cap}.` : `Indice : sa capitale est ${cur.cap}, son nom commence par « ${cur.name.slice(0,2)} ».`,"info");
+  $("answer").focus({preventScroll:true});
+}
+
+function skip(){
+  const cur = current(); if(!cur) return;
+  S.skipped.push(cur.id);
+  feedback(S.kind==="cap" ? `C'était ${cur.cap}.` : `C'était ${cur.name}.`,"info");
+  next();
+}
+
+function save(){ try{ localStorage.setItem("eu-quiz",JSON.stringify({...S,elapsed:elapsed()})); }catch(e){} }
+
+function draw(){
+  if(!world) return;
+  const W = fig.clientWidth, H = fig.clientHeight;
+  projection = d3.geoAzimuthalEqualArea().rotate([-14,-53]);
+  projection.fitExtent([[16,16],[W-16,H-16]],{type:"MultiPoint",coordinates:[[-24,64],[-10,36],[30,35],[42,48],[33,70],[10,71],[-10,52]]});
+  path = d3.geoPath(projection);
+  svg.selectAll("*").remove();
+  gRoot = svg.append("g");
+  gRoot.append("path").attr("class","grat").attr("d",path(d3.geoGraticule().step([10,10])()));
+  gRoot.selectAll("path.land").data(feats).join("path").attr("class","land").attr("d",path)
+    .on("pointermove",(e,f)=>{
+      const c = countryOf(f);
+      const known = c && (S.found.includes(c.id)||S.skipped.includes(c.id));
+      if(!known){ tip.style.opacity=0; return; }
+      const [x,y] = d3.pointer(e,fig);
+      tip.textContent = `${c.name} · ${c.cap}`; tip.style.left=x+"px"; tip.style.top=y+"px"; tip.style.opacity=1;
+    })
+    .on("pointerleave",()=>tip.style.opacity=0);
+  zoom = d3.zoom().scaleExtent([1,60]).translateExtent([[-W,-H],[2*W,2*H]])
+    .on("zoom",e=>{ gRoot.attr("transform",e.transform); tip.style.opacity=0; gRoot.select("circle.ring").attr("r",14/e.transform.k); });
+  svg.call(zoom).on("dblclick.zoom",null);
+  paint(); focusTarget(0);
+}
+
+function start(){ save(); tick(); run(); feedback("","info"); $("answer").value=""; paint(); ui(); focusTarget(); }
+
+async function load(){
+  const res = await fetch("countries-50m.json");
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const reader = res.body.getReader(); const chunks=[]; let n=0;
+  for(;;){ const {done,value} = await reader.read(); if(done) break; chunks.push(value); n+=value.length; $("load").textContent = `Chargement des frontières… ${Math.round(n/1024)} Ko`; }
+  world = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+  feats = topojson.feature(world, world.objects.countries).features.filter(f=>{
+    const [[a,b],[c,d]] = d3.geoBounds(f);
+    return countryOf(f) || (c>-35 && a<65 && d>22 && b<82 && f.id!=="010");
+  });
+  $("load").remove();
+  draw();
+  run();
+}
+
+// reprise d'une partie en cours
+function boot(data){
+  let saved = data && data.order ? data : null;
+  if(!saved){ try{ saved = JSON.parse(localStorage.getItem("eu-quiz")); }catch(e){} }
+  if(saved && Array.isArray(saved.order) && saved.order.every(id=>byId.has(id))){ S = saved; S.elapsed = +S.elapsed || 0; if(!["cap","shape","flag"].includes(S.kind)) S.kind = "pays"; } else newGame("all");
+  ui(); tick();
+  setInterval(tick,250);
+  let lastW = 0;
+  const ro = new ResizeObserver(()=>{ if(Math.abs(fig.clientWidth-lastW)>2){ lastW=fig.clientWidth; draw(); } });
+  ro.observe(fig);
+  load().catch(err=>{ $("load").textContent = "Impossible de charger les frontières ("+err.message+")."; });
+}
+
+$("form").addEventListener("submit",submit);
+$("hint").onclick = hint;
+$("skip").onclick = skip;
+$("restart").onclick = ()=>{ newGame(); start(); };
+$("set-all").onclick = ()=>{ if(S.set!=="all"){ newGame("all"); start(); } };
+$("set-eu").onclick = ()=>{ if(S.set!=="eu"){ newGame("eu"); start(); } };
+$("kind-pays").onclick = ()=>{ if(S.kind!=="pays"){ newGame(null,"pays"); start(); } };
+$("kind-cap").onclick = ()=>{ if(S.kind!=="cap"){ newGame(null,"cap"); start(); } };
+$("kind-shape").onclick = ()=>{ if(S.kind!=="shape"){ newGame(null,"shape"); start(); } };
+$("kind-flag").onclick = ()=>{ if(S.kind!=="flag"){ newGame(null,"flag"); start(); } };
+$("zin").onclick = ()=>zoom && svg.transition().duration(300).call(zoom.scaleBy,1.6);
+$("zout").onclick = ()=>zoom && svg.transition().duration(300).call(zoom.scaleBy,1/1.6);
+$("zfocus").onclick = ()=>focusTarget(500);
+
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ pause(); save(); } else run(); });
+window.claude?.hot?.snapshot?.(()=>({...S,elapsed:elapsed()}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
