@@ -55,6 +55,11 @@ test("Europe : la France sans l'outre-mer, le Portugal sans les îles, l'Espagne
   assert.ok(bounds("826")[0][1] > 49.8, "Royaume-Uni sans les îles Anglo-Normandes (peintes à part)");
 });
 
+test("Kiribati est cadré sur les îles Gilbert (Tarawa), pas sur les îles de la Ligne", () => {
+  const [[w], [e]] = bounds("296");
+  assert.ok(w > 168 && e < 177, `Kiribati : ${w} → ${e}`);
+});
+
 test("la Russie garde Kaliningrad et l'Extrême-Orient", () => {
   const r = shape("643");
   assert.equal(r.kept.length, r.all, "aucun polygone retiré");

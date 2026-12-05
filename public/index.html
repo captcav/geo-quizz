@@ -35,6 +35,7 @@ aside{grid-area:side}
 #flag img{width:min(100%,560px);aspect-ratio:3/2;object-fit:fill;border-radius:4px;box-shadow:8px 10px 0 #061a2e;outline:1px solid rgba(255,255,255,.35)}
 .land{stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .3s}
 .target{fill:var(--pink)!important;animation:pulse 1.4s ease-in-out infinite}
+.target.dot{stroke:var(--pink);stroke-width:2.5;stroke-linejoin:round}   /* îlots : au moins un point visible */
 .pick .land{cursor:pointer}
 .pick .land:hover{fill-opacity:.8}
 .miss{fill:#fff!important}
@@ -238,7 +239,7 @@ function drawMap(){
     .on("pointerleave",()=>tip.style.opacity=0)
     .on("click",(e,f)=>pick(f,e.currentTarget));
   zoom = d3.zoom().scaleExtent([1,60]).translateExtent([[-W,-H],[2*W,2*H]])
-    .on("zoom",e=>{ gRoot.attr("transform",e.transform); tip.style.opacity=0; gRoot.select("circle.ring").attr("r",14/e.transform.k); });
+    .on("zoom",e=>{ gRoot.attr("transform",e.transform); tip.style.opacity=0; gRoot.select("circle.ring").attr("r",d=>ringRadius(d,e.transform.k)); });
   svg.call(zoom).on("dblclick.zoom",null);
   render(); focusTarget(0);
 }
@@ -247,17 +248,25 @@ function drawMap(){
 function paintMap(){
   if(!gRoot) return;
   const cur = current(), show = cur && mode().showTarget(S.hint);
-  gRoot.selectAll("path.land").attr("fill",fill).classed("target",f=>show && countryOf(f)===cur);
+  gRoot.selectAll("path.land").attr("fill",fill).classed("target",f=>show && countryOf(f)===cur).classed("dot",false);
   gRoot.selectAll("path.target").raise();
   gRoot.selectAll("circle.ring").remove();
   const shape = show && mainShape(cur);
   if(!shape) return;
   const [[x0,y0],[x1,y1]] = path.bounds(shape);
-  if(Math.max(x1-x0,y1-y0)<14){
-    const k = d3.zoomTransform(svg.node()).k;
-    gRoot.append("circle").attr("class","ring").attr("cx",(x0+x1)/2).attr("cy",(y0+y1)/2).attr("r",14/k);
+  // petit pays, ou archipel étendu fait d'îles minuscules (Kiribati, îles Marshall…) : on l'entoure
+  const k = d3.zoomTransform(svg.node()).k;
+  const tiny = Math.max(x1-x0,y1-y0)<14 || path.area(shape)*k*k<RING_AREA;
+  gRoot.selectAll("path.target").classed("dot",tiny);
+  if(tiny){
+    gRoot.append("circle").attr("class","ring").datum(Math.hypot(x1-x0,y1-y0)/2)
+      .attr("cx",(x0+x1)/2).attr("cy",(y0+y1)/2).attr("r",d=>ringRadius(d,k));
   }
 }
+// en dessous de cette surface à l'écran (en px², au zoom courant), un pays rose ne se voit pas
+const RING_AREA = 40;
+// rayon du cercle : au moins 14 px à l'écran, et assez grand pour englober tout l'archipel
+const ringRadius = (halfDiag,k) => Math.max(14/k, halfDiag + 8/k);
 
 function focusTarget(dur=750){
   if(!zoom) return;

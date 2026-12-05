@@ -160,7 +160,12 @@ const poolFor = (set,kind) => { const R = REGIONS[set] || REGIONS.europe, M = mo
 // les Canaries, Hawaï, les Galápagos… La Russie garde Kaliningrad : la distance tolérée grandit
 // avec la taille du pays. geo : {area, centroid, distance} de d3-geo. id : pays, pour OUTLYING.
 // Exceptions que la règle ne voit pas : la Norvège est si allongée que le Svalbard passe le seuil.
-const OUTLYING = {"578": ([lon,lat]) => lat > 70.5 || lon < 0};   // Svalbard, Jan Mayen
+// Kiribati : sa plus grande île (Kiritimati) est dans les îles de la Ligne, à 3 000 km de la
+// capitale ; on garde les îles Gilbert (Tarawa) et on écarte les îles Phoenix et de la Ligne.
+const OUTLYING = {
+  "578": ([lon,lat]) => lat > 70.5 || lon < 0,   // Norvège : Svalbard, Jan Mayen
+  "296": ([lon]) => lon < 0,                     // Kiribati : îles Phoenix et de la Ligne
+};
 function mainPolygons(polys, geo, id){
   const poly = p => ({type:"Polygon",coordinates:p});
   const far = OUTLYING[id];

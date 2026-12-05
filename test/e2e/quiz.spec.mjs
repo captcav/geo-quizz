@@ -323,3 +323,21 @@ test("mode Localiser en Amérique du Sud : cliquer le Chili", async ({ page }) =
   await page.mouse.click(cl.x, cl.y);
   await expect(page.locator("#fb")).toHaveText("Oui, c'est bien Chili !");
 });
+
+test("Kiribati : la carte va aux îles Gilbert et un cercle signale l'archipel", async ({ page }) => {
+  await seed(page, { set: "oceania", order: ["296", "036", "554"] });
+  await open(page);
+  await page.waitForTimeout(1200);   // fin du zoom
+  await expect(page.locator("circle.ring")).toHaveCount(1);
+  // le cercle est à l'écran, autour des îles Gilbert (Tarawa), pas au milieu du Pacifique
+  const ring = await page.locator("circle.ring").boundingBox();
+  const fig = await page.locator("#fig").boundingBox();
+  expect(ring.x).toBeGreaterThan(fig.x);
+  expect(ring.x + ring.width).toBeLessThan(fig.x + fig.width);
+  const visibles = await page.evaluate(() => {
+    const t = [...document.querySelectorAll("path.target")].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+    return t.length;
+  });
+  expect(visibles).toBeGreaterThan(0);
+  await expect(page.locator("path.target.dot").first()).toBeAttached();   // contour rose sur les îlots
+});
