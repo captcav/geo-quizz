@@ -72,7 +72,12 @@ aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;p
 .q{border-top:3px solid var(--pink);padding-top:12px}
 .q h2{font-weight:300;font-size:clamp(24px,2.4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
 form{display:flex;gap:8px}
-input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:48px}
+input{flex:1;min-width:0;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;padding:10px 44px 10px 12px;min-height:48px}
+/* croix pour vider le champ : visible seulement quand il contient du texte */
+.field{flex:1;min-width:0;display:flex;position:relative}
+.clear{position:absolute;top:50%;right:2px;transform:translateY(-50%);min-width:40px;min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-size:24px;line-height:1}
+.clear:hover{color:var(--ink)}
+input:placeholder-shown + .clear,input:disabled + .clear{display:none}
 .submit{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
@@ -195,7 +200,10 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
       <h2 id="prompt">Quel est ce pays ?</h2>
       <p class="sub" id="sub" hidden></p>
       <form id="form" autocomplete="off">
-        <input id="answer" type="text" aria-label="Nom du pays" placeholder="Nom du pays" autocapitalize="words" spellcheck="false">
+        <span class="field">
+          <input id="answer" type="text" aria-label="Nom du pays" placeholder="Nom du pays" autocapitalize="words" spellcheck="false">
+          <button class="clear" id="clear" type="button" aria-label="Effacer la saisie">×</button>
+        </span>
         <button class="submit" type="submit">Valider</button>
       </form>
       <p class="fb" id="fb" aria-live="polite"></p>
@@ -551,6 +559,10 @@ function next(){
   if(narrow.matches){ document.activeElement?.blur(); window.scrollTo({top:0, behavior:"smooth"}); }
   else if(current() && mode().input==="text") $("answer").focus({preventScroll:true});
 }
+
+// la croix vide le champ et y laisse le curseur (sur téléphone, le clavier reste ouvert)
+$("clear").addEventListener("pointerdown", e => e.preventDefault());   // le champ ne perd pas le focus
+$("clear").onclick = () => { $("answer").value = ""; $("answer").focus({preventScroll:true}); };
 
 function submit(e){
   e.preventDefault();

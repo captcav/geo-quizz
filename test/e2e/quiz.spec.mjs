@@ -138,6 +138,18 @@ test("revenir au mode Pays après Formes et Drapeaux réaffiche la carte", async
   expect(await targetIsOnTop(page)).toBe(true);
 });
 
+test("la croix vide le champ et y laisse le curseur", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await expect(page.locator("#clear")).toBeHidden();       // champ vide : pas de croix
+  await page.fill("#answer", "Atlantide");
+  await expect(page.locator("#clear")).toBeVisible();
+  await page.click("#clear");
+  await expect(page.locator("#answer")).toHaveValue("");
+  await expect(page.locator("#answer")).toBeFocused();
+  await expect(page.locator("#clear")).toBeHidden();
+});
+
 test("Indice puis Passer", async ({ page }) => {
   await seed(page);
   await open(page);
