@@ -77,8 +77,35 @@ test("Abidjan est refusée pour la Côte d'Ivoire, avec un message qui ne donne 
   assert.equal(check("abidjan", CI, "cap"), "trap");
   assert.equal(check("Abidjan", byId.get("276"), "cap"), "trap");   // aussi pour un autre pays
   assert.match(trapOf("ABIDJAN", "cap"), /capitale économique/);
-  assert.doesNotMatch(trapOf("Abidjan", "cap"), /Yamoussoukro/);
   assert.equal(trapOf("Abidjan", "pays"), null);
+});
+
+// villes piège des modes Capitales (pays, États-Unis)
+for (const [kind, placeOf] of [["cap", at => C.find(c => c.iso === at)], ["ucap", at => byId.get(at)]]) {
+  const M = MODES[kind] ?? core.US_MODES[kind], table = core[M.lookup];
+  test(`villes piège (${kind}) : jamais une vraie réponse, reconnues pour tout élément, sans trahir la capitale`, () => {
+    assert.ok(M.traps.length > 10);
+    for (const t of M.traps) {
+      const place = placeOf(t.at);
+      assert.ok(place, `${t.names[0]} : lieu ${t.at} introuvable`);
+      for (const n of t.names) {
+        assert.equal(table.get(core.norm(n)), undefined, `${n} est une vraie réponse`);
+        assert.equal(check(n, place, kind), "trap", `${n} pour ${place.name}`);
+        assert.equal(trapOf(n, kind), t.text);
+        // une faute de frappe sur la vraie capitale n'est jamais prise pour une ville piège
+        for (const a of M.answers(place)) assert.ok(core.lev(core.norm(n), core.norm(a)) > 2, `${n} trop proche de ${a}`);
+      }
+      assert.match(t.text, new RegExp("^" + t.names[0].replace(/[()]/g, "\\$&")));
+      const words = ` ${core.norm(t.text)} `;   // mots entiers : « Le Cap » devient « cap », présent dans « capitales »
+      for (const a of M.answers(place)) assert.ok(!words.includes(` ${core.norm(a)} `), `le message de ${t.names[0]} contient ${a}`);
+    }
+  });
+}
+
+test("« New York » reste un nom d'État en mode Capitales des États-Unis, une ville piège pour les pays", () => {
+  assert.equal(check("New York", byId.get("U36"), "ucap"), "country");
+  assert.equal(check("New York City", byId.get("U36"), "ucap"), "trap");
+  assert.equal(check("New York", C.find(c => c.iso === "US"), "cap"), "trap");
 });
 
 test("otherOf retrouve le pays d'une réponse exacte d'un autre pays", () => {

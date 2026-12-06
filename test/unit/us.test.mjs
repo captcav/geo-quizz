@@ -66,7 +66,7 @@ test("mode Capitales : capitale et variantes, un nom d'État est signalé", () =
   assert.equal(check("St. Paul", us("27"), "ucap"), "ok");
   assert.equal(check("Agana", us("66"), "ucap"), "ok");
   assert.equal(check("Texas", us("48"), "ucap"), "country");
-  assert.equal(check("Houston", us("48"), "ucap"), "bad");
+  assert.equal(check("Houston", us("48"), "ucap"), "trap");      // ville piège : plus grande ville du Texas
   assert.equal(check("Washington", us("53"), "ucap"), "other");
   assert.equal(otherOf("Washington", "ucap"), us("11"));
 });

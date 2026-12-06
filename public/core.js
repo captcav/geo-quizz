@@ -127,6 +127,63 @@ const askCountry = {
   foundLabel: "pays trouvés",
   missed: c => c.name,
 };
+// Villes souvent prises pour une capitale : refusées avec un message qui explique, sans donner la
+// réponse. [noms acceptés pour la ville, lieu dont il s'agit (code ISO alpha-2 du pays, ou id U + code
+// FIPS de l'État), message]. Les tests vérifient qu'aucune n'est une vraie réponse et que le message
+// ne contient pas la capitale du lieu.
+const trapsOf = rows => rows.map(([names, at, text]) => ({names, at, text}));
+const CAP_TRAPS = trapsOf([
+  [["Abidjan"], "CI", "Abidjan est la capitale économique de la Côte d'Ivoire, pas sa capitale."],
+  [["Sydney"], "AU", "Sydney est la plus grande ville d'Australie, pas sa capitale."],
+  [["Melbourne"], "AU", "Melbourne a été la capitale provisoire de l'Australie, ce n'est plus le cas."],
+  [["Istanbul"], "TR", "Istanbul est la plus grande ville de Turquie, pas sa capitale."],
+  [["Rio de Janeiro", "Rio"], "BR", "Rio de Janeiro a été la capitale du Brésil jusqu'en 1960, ce n'est plus le cas."],
+  [["São Paulo"], "BR", "São Paulo est la plus grande ville du Brésil, pas sa capitale."],
+  [["Lagos"], "NG", "Lagos est la plus grande ville du Nigeria et son ancienne capitale."],
+  [["Dar es Salaam"], "TZ", "Dar es Salaam est la plus grande ville de Tanzanie, pas sa capitale."],
+  [["Zurich"], "CH", "Zurich est la plus grande ville de Suisse, pas sa capitale."],
+  [["Genève"], "CH", "Genève accueille l'ONU et de nombreuses organisations internationales, mais ce n'est pas la capitale de la Suisse."],
+  [["Almaty", "Alma-Ata"], "KZ", "Almaty est la plus grande ville du Kazakhstan et son ancienne capitale."],
+  [["Karachi"], "PK", "Karachi est la plus grande ville du Pakistan et son ancienne capitale."],
+  [["Toronto"], "CA", "Toronto est la plus grande ville du Canada, pas sa capitale."],
+  [["Montréal"], "CA", "Montréal est la plus grande ville du Québec, pas la capitale du Canada."],
+  [["New York", "New York City"], "US", "New York est la plus grande ville des États-Unis, pas leur capitale."],
+  [["Auckland"], "NZ", "Auckland est la plus grande ville de Nouvelle-Zélande et son ancienne capitale."],
+  [["Casablanca"], "MA", "Casablanca est la plus grande ville du Maroc, pas sa capitale."],
+  [["Dubaï"], "AE", "Dubaï est la plus grande ville des Émirats arabes unis, pas leur capitale."],
+  [["Shanghai"], "CN", "Shanghai est la plus grande ville de Chine, pas sa capitale."],
+  [["Bombay", "Mumbai"], "IN", "Bombay (Mumbai) est la capitale économique de l'Inde, pas sa capitale."],
+  [["Saint-Pétersbourg", "Saint Petersburg", "St Petersburg"], "RU", "Saint-Pétersbourg a été la capitale de la Russie jusqu'en 1918, ce n'est plus le cas."],
+  [["Hô Chi Minh-Ville", "Ho Chi Minh", "Saïgon"], "VN", "Hô Chi Minh-Ville (Saïgon) est la plus grande ville du Viêt Nam, pas sa capitale."],
+  [["Rangoun", "Yangon"], "MM", "Rangoun (Yangon) est la plus grande ville de Birmanie et son ancienne capitale."],
+  [["Douala"], "CM", "Douala est la plus grande ville du Cameroun, pas sa capitale."],
+  [["Johannesburg"], "ZA", "Johannesburg est la plus grande ville d'Afrique du Sud, mais aucune de ses trois capitales."],
+  [["Belize City"], "BZ", "Belize City est la plus grande ville du Belize et son ancienne capitale."],
+  [["Bonn"], "DE", "Bonn a été la capitale de l'Allemagne de l'Ouest, ce n'est plus le cas."],
+]);
+const US_CAP_TRAPS = trapsOf([
+  [["Los Angeles"], "U06", "Los Angeles est la plus grande ville de Californie, pas sa capitale."],
+  [["San Francisco"], "U06", "San Francisco est une grande ville de Californie, pas sa capitale."],
+  [["Chicago"], "U17", "Chicago est la plus grande ville de l'Illinois, pas sa capitale."],
+  [["Miami"], "U12", "Miami est une grande ville de Floride, pas sa capitale."],
+  [["Seattle"], "U53", "Seattle est la plus grande ville de l'État de Washington, pas sa capitale."],
+  [["Houston"], "U48", "Houston est la plus grande ville du Texas, pas sa capitale."],
+  [["Dallas"], "U48", "Dallas est une grande ville du Texas, pas sa capitale."],
+  [["Philadelphie", "Philadelphia"], "U42", "Philadelphie est la plus grande ville de Pennsylvanie, pas sa capitale."],
+  [["Las Vegas"], "U32", "Las Vegas est la plus grande ville du Nevada, pas sa capitale."],
+  [["Detroit"], "U26", "Detroit est la plus grande ville du Michigan, pas sa capitale."],
+  [["La Nouvelle-Orléans", "Nouvelle-Orléans", "New Orleans"], "U22", "La Nouvelle-Orléans est la plus grande ville de Louisiane, pas sa capitale."],
+  [["Portland"], "U41", "Portland est la plus grande ville de l'Oregon et du Maine, mais la capitale d'aucun des deux."],
+  [["Anchorage"], "U02", "Anchorage est la plus grande ville de l'Alaska, pas sa capitale."],
+  [["Baltimore"], "U24", "Baltimore est la plus grande ville du Maryland, pas sa capitale."],
+  [["Milwaukee"], "U55", "Milwaukee est la plus grande ville du Wisconsin, pas sa capitale."],
+  [["Louisville"], "U21", "Louisville est la plus grande ville du Kentucky, pas sa capitale."],
+  [["Charlotte"], "U37", "Charlotte est la plus grande ville de Caroline du Nord, pas sa capitale."],
+  [["Kansas City"], "U29", "Kansas City est la plus grande ville du Missouri, pas sa capitale."],
+  // « New York » seul est le nom de l'État : il garde le message « C'est un nom d'État »
+  [["New York City"], "U36", "New York City est la plus grande ville de l'État de New York, pas sa capitale."],
+]);
+
 const MODES = {
   pays: { ...askCountry, label: "Pays", role: "name",
     title: "Quel est ce pays ?",
@@ -138,8 +195,7 @@ const MODES = {
     placeholder: "Nom de la capitale",
     answers: c => [c.cap, ...c.capAlt], lookup: "caps",
     wrongType: "C'est un nom de pays : on cherche sa capitale.",
-    // villes souvent prises pour une capitale : refusées, avec un message qui ne donne pas la réponse
-    traps: {"Abidjan": "Abidjan est la capitale économique de la Côte d'Ivoire, pas sa capitale."},
+    traps: CAP_TRAPS,
     prompt: c => c.name,
     sub: (c,i,n) => `Quelle est sa capitale ? (${i} sur ${n})`,
     ok: c => `Oui, la capitale de ${c.name} est ${c.cap}`,
@@ -270,6 +326,7 @@ const US_MODES = {
     placeholder: "Nom de la capitale",
     answers: s => [s.cap, ...s.capAlt], lookup: "usCaps",
     wrongType: "C'est un nom d'État : on cherche sa capitale.",
+    traps: US_CAP_TRAPS,
     prompt: s => s.name + terr(s),
     sub: (s,i,n) => `Quelle est sa capitale ? (${i} sur ${n})`,
     ok: s => `Oui, la capitale de ${s.name} est ${s.cap}`,
@@ -332,8 +389,8 @@ function check(guess,c,kind){
 }
 // l'autre pays dont la réponse exacte a été tapée (pour « Non, ce n'est pas … »)
 // le message d'une ville piège du mode (traps), ou null
-const trapOf = (guess,kind) => { const T = modeOf(kind).traps || {}, g = norm(guess);
-  const k = Object.keys(T).find(k=>norm(k)===g); return k ? T[k] : null; };
+const trapOf = (guess,kind) => { const g = norm(guess);
+  return (modeOf(kind).traps || []).find(t=>t.names.some(n=>norm(n)===g))?.text ?? null; };
 const otherOf = (guess,kind) => LOOKUP[modeOf(kind).lookup].get(norm(guess)) || null;
 
 // la série : les éléments de la région jouables dans le mode (le mode doit être celui de la région)

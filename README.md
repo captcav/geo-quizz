@@ -110,6 +110,10 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
   capitale, forme, localiser…). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)`
   le mode de même rôle à garder en changeant de région.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
+- `CAP_TRAPS` et `US_CAP_TRAPS` : les villes souvent prises pour une capitale (Sydney, Istanbul,
+  Los Angeles…). Refusées, elles reçoivent un message qui explique sans donner la réponse
+  (« Sydney est la plus grande ville d'Australie, pas sa capitale. »). Les tests vérifient
+  qu'aucune n'est une vraie réponse et que le message ne contient pas la capitale.
 
 **L'interface** : `index.html` (le HTML), `style.css` (la mise en page) et les scripts de
 `app/`. Elle lit `modeOf(S.kind)` et ne teste jamais le mode. Les scripts de `app/` sont des
