@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geo-quizz</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* police Hanken Grotesk (SIL OFL 1.1), servie avec la page : rien n'est demandé à un autre site.
+   Fichiers variables (toutes les graisses) de @fontsource-variable/hanken-grotesk 5.3.1 ;
+   le second ne se charge que pour les lettres hors latin de base (ł, ő, ș… tapées par le joueur). */
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/hanken-grotesk-latin-ext.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* VOICE everyday game, calm atlas with one bright pin
    IDEA an atlas plate where the pink country is the question
    PICTURE the D3 map of Europe; found countries light up sky blue
@@ -228,7 +235,7 @@ input:placeholder-shown + .clear,input:disabled + .clear{display:none}
     </div>
     <details class="credits">
       <summary>Règles, sources et licences</summary>
-      <p>Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale. Départements : tracés <a href="licenses/ign-admin-express.txt">IGN Admin Express COG 2018</a> via <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence ouverte), simplifiés pour ce jeu ; l'outre-mer est en encarts, à gauche de la métropole. États-Unis : tracés du Census Bureau (domaine public) via <a href="https://github.com/topojson/us-atlas">us-atlas 3.0.1</a> (<a href="licenses/us-atlas.txt">licence</a>), simplifiés pour ce jeu ; noms en français, l'anglais est accepté ; l'Alaska, Hawaï et les territoires (Porto Rico, îles Vierges, Guam, Mariannes du Nord, Samoa américaines) sont en encarts, sous la carte.</p>
+      <p>Frontières : Natural Earth 1:50m via <a href="https://github.com/topojson/world-atlas">world-atlas 2.0.2</a>. Pays (codes, noms, régions) : <a href="https://github.com/mledoze/countries">world-countries</a> (ODbL), capitales en français saisies pour ce jeu. Drapeaux : <a href="https://gitlab.com/catamphetamine/country-flag-icons">country-flag-icons</a> (MIT), emblèmes simplifiés. Police : Hanken Grotesk (<a href="licenses/hanken-grotesk.txt">SIL OFL 1.1</a>). Licences : <a href="licenses/world-atlas.txt">world-atlas</a>, <a href="licenses/world-countries.txt">world-countries</a>, <a href="licenses/country-flag-icons.txt">country-flag-icons</a>. Outre les États, quelques grands territoires sont inclus (Groenland, Sahara occidental, Porto Rico, Nouvelle-Calédonie, îles Malouines) ; Tuvalu, trop petit pour la carte, n'apparaît qu'en mode Drapeaux. Les accents, majuscules et tirets sont ignorés, une petite faute de frappe est acceptée, et les noms courants sont reconnus (Hollande, RDC, Birmanie… ; pour les capitales, Kiev, Pékin ou Beijing…). Survolez un pays déjà trouvé pour revoir son nom et sa capitale. Départements : tracés <a href="licenses/ign-admin-express.txt">IGN Admin Express COG 2018</a> via <a href="https://github.com/gregoiredavid/france-geojson">france-geojson</a> (Licence ouverte), simplifiés pour ce jeu ; l'outre-mer est en encarts, à gauche de la métropole. États-Unis : tracés du Census Bureau (domaine public) via <a href="https://github.com/topojson/us-atlas">us-atlas 3.0.1</a> (<a href="licenses/us-atlas.txt">licence</a>), simplifiés pour ce jeu ; noms en français, l'anglais est accepté ; l'Alaska, Hawaï et les territoires (Porto Rico, îles Vierges, Guam, Mariannes du Nord, Samoa américaines) sont en encarts, sous la carte.</p>
     </details>
   </aside>
 </main>

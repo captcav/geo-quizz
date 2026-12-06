@@ -215,8 +215,8 @@ npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome install
   après rechargement, une partie complète jusqu'au bilan, et sur téléphone l'écran de départ,
   la disposition (carte puis champ, sans redessin), le clavier refermé et l'absence de défilement horizontal.
 
-Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge plus rien depuis un CDN,
-sauf la police (Google Fonts). La page expose `window.__geoQuiz` (lecture seule : état de la partie
+Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge rien depuis un autre site,
+police comprise (un test le vérifie). La page expose `window.__geoQuiz` (lecture seule : état de la partie
 et pays à deviner) pour que les tests sachent quoi répondre.
 
 ## Publication
@@ -252,5 +252,8 @@ Les textes des licences des fichiers redistribués sont dans `public/licenses/`,
   sous ODbL. Capitales et noms alternatifs ajoutés par le projet.
 - Drapeaux : [country-flag-icons 1.5.13](https://gitlab.com/catamphetamine/country-flag-icons)
   (MIT). Les emblèmes y sont simplifiés.
+- Police : [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) (SIL OFL 1.1), version
+  variable de [@fontsource-variable/hanken-grotesk 5.3.1](https://fontsource.org/fonts/hanken-grotesk),
+  dans `public/fonts/` (sous-ensembles latin et latin étendu).
 - Bibliothèques, embarquées dans `public/lib.js` : modules de [D3.js](https://d3js.org/) (ISC) et
   [topojson-client 3.1.0](https://github.com/topojson/topojson-client) (ISC).

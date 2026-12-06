@@ -63,6 +63,16 @@ test("la page se charge sans erreur et le chronomètre tourne", async ({ page })
   expect(errors).toEqual([]);
 });
 
+test("la page ne demande rien à un autre site, et la police est la sienne", async ({ page }) => {
+  const outside = [];
+  page.on("request", r => { if (!r.url().startsWith("http://localhost")) outside.push(r.url()); });
+  await seed(page);
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  expect(outside).toEqual([]);
+  expect(await page.evaluate(() => document.fonts.check('16px "Hanken Grotesk"') && [...document.fonts].some(f => f.family.includes("Hanken") && f.status === "loaded"))).toBe(true);
+});
+
 test("mode Pays : le pays en rose est visible, bonne et mauvaise réponses", async ({ page }) => {
   await seed(page);
   await open(page);
