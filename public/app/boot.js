@@ -32,8 +32,10 @@ function boot(data){
   if(narrow.matches) showStart();
   render(); tick();
   setInterval(tick,250);
-  let lastW = 0;
-  const ro = new ResizeObserver(()=>{ if(Math.abs(fig.clientWidth-lastW)>2){ lastW=fig.clientWidth; drawMap(); } });
+  // redessine quand la largeur de la carte change. On compare à la largeur du dernier dessin (drawnW) :
+  // le premier appel, que le navigateur fait toujours, et celui qui suit « Jouer » sur téléphone
+  // trouvent la carte déjà dessinée à la bonne largeur, et ne la redessinent pas une seconde fois.
+  const ro = new ResizeObserver(()=>{ if(Math.abs(fig.clientWidth-drawnW)>2) drawMap(); });
   ro.observe(fig);
   loadData();
 }

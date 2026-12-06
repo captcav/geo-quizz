@@ -244,6 +244,8 @@ disposition avec clavier ouvert reste à vérifier à la main.
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et sur téléphone l'écran de départ,
   la disposition (carte puis champ, sans redessin), le clavier refermé et l'absence de défilement horizontal.
+  Ils comptent aussi les dessins de la carte : un seul au chargement (et après « Jouer » sur téléphone),
+  un nouveau seulement si la largeur change.
 
 Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge rien depuis un autre site,
 police comprise (un test le vérifie). La page expose `window.__geoQuiz` (lecture seule : état de la partie

@@ -85,6 +85,35 @@ test("la page ne demande rien à un autre site, et la police est la sienne", asy
   expect(await page.evaluate(() => document.fonts.check('16px "Hanken Grotesk"') && [...document.fonts].some(f => f.family.includes("Hanken") && f.status === "loaded"))).toBe(true);
 });
 
+// Compte les dessins complets de la carte : drawMap() remplace le groupe racine de #map.
+const countDraws = page => page.addInitScript(() => {
+  window.__draws = 0;
+  document.addEventListener("DOMContentLoaded", () => new MutationObserver(ms => {
+    for (const m of ms) window.__draws += [...m.addedNodes].filter(n => n.tagName === "g").length;
+  }).observe(document.getElementById("map"), { childList: true }));
+});
+
+test("la carte n'est dessinée qu'une fois au chargement, et redessinée si la fenêtre change de largeur", async ({ page }) => {
+  await countDraws(page);
+  await seed(page, { kind: "shape" });
+  await open(page);
+  await expect(page.locator("#shape path.sil")).toBeVisible();
+  await page.waitForTimeout(500);   // laisse passer le premier appel de l'observateur de taille
+  expect(await page.evaluate(() => window.__draws)).toBe(1);
+  await page.setViewportSize({ width: 1100, height: 860 });
+  await expect.poll(() => page.evaluate(() => window.__draws)).toBe(2);
+});
+
+test("téléphone : « Jouer » dessine la carte une seule fois", { tag: "@phone" }, async ({ page }) => {
+  await countDraws(page);
+  await phone(page, 390, 844);
+  await open(page);
+  await page.click("#play");
+  await expect(page.locator("path.land").first()).toBeAttached();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.__draws)).toBe(1);
+});
+
 test("mode Pays : le pays en rose est visible, bonne et mauvaise réponses", async ({ page }) => {
   await seed(page);
   await open(page);

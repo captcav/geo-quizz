@@ -6,6 +6,7 @@ const geoData = {pays:null, dep:null, us:null};
 const ready = () => !!geoData.pays && !!geoData[dsOf(S.set)];
 // ce qui est dessiné : {geo, item (élément du quiz, ou null pour le décor), alias, path (son geoPath)}
 let drawn = [], zoom, gRoot, projection, drawnProj = null;
+let drawnW = 0;   // largeur de la carte au dernier dessin : boot.js ne redessine que si elle change
 const countryOf = f => byId.get(countryIdOf(f.id, f.properties.name)) || null;
 const featuresOf = c => drawn.filter(d=>d.item===c && !d.alias);
 const GEO = {area:d3.geoArea, centroid:d3.geoCentroid, distance:d3.geoDistance};
@@ -71,6 +72,7 @@ function subLayout(ds,W,H){
 function drawMap(){
   if(!ready() || !fig.clientWidth || !fig.clientHeight) return;   // carte cachée (écran de départ sur téléphone)
   const W = fig.clientWidth, H = fig.clientHeight, ds = dsOf(S.set), dep = ds!=="pays";
+  drawnW = W;
   let path, boxes = [];
   if(dep) ({path, boxes, drawn} = subLayout(ds,W,H));
   else {
