@@ -235,7 +235,7 @@ test("aucun défilement horizontal sur téléphone, au départ et dans chaque mo
   }
 });
 
-test("téléphone : le champ sous la carte, tout tient dans l'écran, le clavier se referme après une bonne réponse", async ({ page }) => {
+test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiques, tout tient dans l'écran, le clavier se referme après une bonne réponse", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page, { order: ["250", "380", "578"] });
   await open(page);
@@ -244,6 +244,9 @@ test("téléphone : le champ sous la carte, tout tient dans l'écran, le clavier
   const input = await page.locator("#answer").boundingBox();
   const fig = await page.locator("#fig").boundingBox();
   expect(input.y).toBeGreaterThan(fig.y + fig.height);         // le champ est sous la carte
+  const hint = await page.locator("#hint").boundingBox(), stats = await page.locator(".score").boundingBox();
+  expect(input.y + input.height).toBeLessThanOrEqual(hint.y);   // au-dessus d'Indice et Passer
+  expect(hint.y + hint.height).toBeLessThanOrEqual(stats.y);    // eux-mêmes au-dessus des statistiques
   expect(input.y + input.height).toBeLessThanOrEqual(844);     // et la carte comme le champ tiennent dans l'écran
   expect(await targetIsOnTop(page)).toBe(true);
   await page.evaluate(() => { window.__redraws = 0; new MutationObserver(() => window.__redraws++).observe(document.getElementById("map"), { childList: true }); });

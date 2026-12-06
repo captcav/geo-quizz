@@ -99,7 +99,8 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
 .start,.back,.ctx,.pill{display:none}
 /* Téléphone et tablette étroite : deux écrans, dans une page qui défile normalement.
    L'écran de départ (body.on-start) choisit la région et le mode. L'écran de jeu met la carte en haut,
-   la question et le champ juste dessous : sans clavier, les deux tiennent dans l'écran. Le clavier se
+   le champ juste dessous, puis la question avec Indice et Passer, puis les statistiques : sans clavier,
+   la carte, le champ et la question tiennent dans l'écran. Le clavier se
    referme après chaque réponse, et la page revient en haut pour montrer toute la carte. La hauteur de la
    carte (svh : écran sans clavier) ne change pas avec le clavier : pas de redessin, le zoom reste fluide.
    Clavier ouvert, c'est le bas de la carte qui reste visible : le pays y est centré et le message s'y affiche. */
@@ -118,11 +119,11 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
   .intro,aside .credits,#restart{display:none}
   .q{order:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;border:0;padding:0}
   .q h2{font-size:22px;margin:0}
-  .q .row{grid-column:2;grid-row:1;flex-wrap:nowrap}
+  .q form{grid-column:1/-1;grid-row:1;margin:0 0 6px}
+  .q h2{grid-row:2}
+  .q .row{grid-column:2;grid-row:2;flex-wrap:nowrap}
   .q .row button{min-height:38px;padding:0 12px;font-size:14px}
-  .q .sub,.q form{grid-column:1/-1}
-  .q .sub{margin:0;font-size:14px}
-  .q form{margin-top:6px}
+  .q .sub{grid-column:1/-1;grid-row:3;margin:0;font-size:14px}
   .fig{order:1;height:min(calc(100svh - 200px),600px);min-height:260px}
   .score,.bar,.legend{order:3}
   /* le message de réponse s'affiche en bandeau sur le bas de la carte (déplacé dans #fig par le script) */
@@ -230,7 +231,7 @@ input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);
 <script src="core.js"></script>
 <script>
 {
-const {byId,ALIAS,REGIONS,DATASETS,ALL_MODES,isInset,check,otherOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT} = GeoQuiz;
+const {byId,ALIAS,REGIONS,DATASETS,ALL_MODES,isInset,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT} = GeoQuiz;
 const SAVE_KEY = "eu-quiz", SAVE_VERSION = 2;
 const $ = s=>document.getElementById(s);
 const svg = d3.select("#map"), fig = $("fig"), tip = $("tip");
@@ -564,7 +565,7 @@ function submit(e){
   }
   S.errors++; save(); renderScore();
   const other = otherOf(v,S.kind);
-  const why = r==="country" ? M.wrongType : other ? M.other(other) : "Ce n'est pas ça.";
+  const why = r==="trap" ? trapOf(v,S.kind) : r==="country" ? M.wrongType : other ? M.other(other) : "Ce n'est pas ça.";
   feedback(`${why} Réessayez.`,"bad");
   const inp = $("answer"); inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.select();
 }

@@ -116,7 +116,8 @@ carte et le panneau de jeu côte à côte ; les règles et les crédits sont rep
 panneau. Sous 860 px de large (téléphone), la page s'ouvre sur un écran de départ : régions en
 cartes, modes en pastilles, bouton « Jouer » (et « Reprendre » si une partie est en cours). En jeu,
 une barre « ‹ » (retour au départ, chronomètre en pause), région, mode, score et temps ; la carte,
-de hauteur fixe (pas de redessin quand le clavier s'ouvre), puis la question et le champ dessous.
+de hauteur fixe (pas de redessin quand le clavier s'ouvre), le champ juste dessous, puis la question
+avec Indice et Passer, puis les statistiques.
 Le clavier se referme après chaque réponse et la page remonte pour montrer toute la carte.
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
