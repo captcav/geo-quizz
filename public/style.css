@@ -1,0 +1,154 @@
+/* geo-quizz : la mise en page et les couleurs de index.html. */
+/* police Hanken Grotesk (SIL OFL 1.1), servie avec la page : rien n'est demandé à un autre site.
+   Fichiers variables (toutes les graisses) de @fontsource-variable/hanken-grotesk 5.3.1 ;
+   le second ne se charge que pour les lettres hors latin de base (ł, ő, ș… tapées par le joueur). */
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/hanken-grotesk-latin-ext.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* VOICE everyday game, calm atlas with one bright pin
+   IDEA an atlas plate where the pink country is the question
+   PICTURE the D3 map of the chosen region; found countries light up sky blue
+   COLOUR deep sea #0a2540 in both themes, sky #8fd3ff found, pink #ff5c8a target, amber #ffb36b skipped
+   TYPE Hanken Grotesk 300 very large + Hanken Grotesk
+   LAYOUT laptop: map 2/3 left, question panel right; phone: map then answer box */
+:root{color-scheme:dark;--bg:#0a2540;--sea:#0d2c4c;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--non:#3f6488;--far:#16395d;--pink:#ff5c8a;--skip:#ffb36b;--ok:#7ee0a3;--line:rgba(143,211,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+/* une page d'application : barre du haut, puis la carte et le panneau sur toute la hauteur de l'écran, sans défilement */
+body{display:flex;flex-direction:column;height:max(100dvh,560px);overflow:hidden}
+body{font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:10px max(2vw,16px);background:#081f37;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+.topbar .seg{margin-left:auto}
+main{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,380px);gap:20px;padding:28px max(2vw,16px)}
+h1{font-weight:300;font-size:clamp(26px,2.4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.lead{margin:0;color:var(--mute);font-size:14px}
+.fig{position:relative;height:100%;min-height:0;background:var(--sea);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#shape{background:var(--sea);cursor:default}
+#shape .sil{fill:var(--pink);stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+#shape .shadow{fill:#061a2e}
+#flag{position:absolute;inset:0;display:grid;place-items:center;background:var(--sea);padding:8%}
+#flag img{width:min(100%,560px);aspect-ratio:3/2;object-fit:fill;border-radius:4px;box-shadow:8px 10px 0 #061a2e;outline:1px solid rgba(255,255,255,.35)}
+.land{stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .3s}
+.target{fill:var(--pink)!important;animation:pulse 1.4s ease-in-out infinite}
+.target.dot{stroke:var(--pink);stroke-width:2.5;stroke-linejoin:round}   /* îlots : au moins un point visible */
+.pick .land,.pick .inset{cursor:pointer}
+.pick .land:hover{fill-opacity:.8}
+.miss{fill:#fff!important}
+@keyframes pulse{50%{fill-opacity:.55}}
+.ctx{fill:var(--far);pointer-events:none}
+.inset{fill:var(--sea);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.grat{fill:none;stroke:var(--line);stroke-width:.5;vector-effect:non-scaling-stroke}
+.ring{fill:none;stroke:var(--pink);stroke-width:2;vector-effect:non-scaling-stroke}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#0a2540;padding:4px 10px;border-radius:4px;font-weight:600;font-size:14px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.load[hidden]{display:none}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+button{font:inherit;color:var(--ink);background:rgba(10,37,64,.85);border:1px solid var(--line);border-radius:4px;min-width:44px;min-height:44px;cursor:pointer;padding:0 14px}
+button:hover{border-color:var(--sky)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.tools button{font-size:20px;line-height:1;padding:0}
+/* le panneau défile seul : la marge intérieure laisse la place aux contours de focus (4 px), sans rien décaler */
+aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding:4px;margin:-4px}
+.seg{display:flex;flex-wrap:wrap}
+.seg button{flex:1 1 auto;white-space:nowrap;padding:0 18px}
+@media(max-width:860px){.seg button{padding:0 8px}}
+@media(max-width:420px){.seg button{font-size:14px;padding:0 4px}}
+.region{display:flex;align-items:center;gap:10px}
+.region select{font:inherit;font-size:16px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;min-height:46px;padding:0 36px 0 12px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sky) 50%),linear-gradient(135deg,var(--sky) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;cursor:pointer;max-width:100%}
+.region select:hover{background-color:#1c4670}
+.region select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.seg button{border-radius:0;font-size:16px;min-height:46px}
+.seg button{margin:0 -1px -1px 0}
+.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button:hover{border-color:var(--line);background:#1c4670}
+.seg button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700}
+.seg button[aria-pressed=true]:hover{background:#b3e3ff}
+.q{border-top:3px solid var(--pink);padding-top:12px}
+.q h2{font-weight:300;font-size:clamp(24px,2.4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;font-size:18px;color:var(--ink);background:var(--sea);border:1px solid var(--line);border-radius:4px;padding:10px 44px 10px 12px;min-height:48px}
+/* croix pour vider le champ : visible seulement quand il contient du texte */
+.field{flex:1;min-width:0;display:flex;position:relative}
+.clear{position:absolute;top:50%;right:2px;transform:translateY(-50%);min-width:40px;min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-size:24px;line-height:1}
+.clear:hover{color:var(--ink)}
+input:placeholder-shown + .clear,input:disabled + .clear{display:none}
+.submit{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.sub{margin:-6px 0 12px;color:var(--mute)}
+.fb{min-height:3.1em;margin:10px 0 0;font-weight:600}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--pink)}.fb.info{color:var(--skip)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.score b{display:block;font-size:28px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
+.score span{font-size:13px;color:var(--mute)}
+.bar{height:8px;background:var(--far);border-radius:4px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.end{position:absolute;inset:auto 16px 16px 16px;background:rgba(10,37,64,.94);border:1px solid var(--sky);border-radius:6px;padding:18px 20px}
+.end h2{margin:0 0 6px;font-weight:300;font-size:32px;line-height:1.1}
+.end p{margin:0 0 12px;color:var(--mute)}
+.missed{font-size:14px;color:var(--mute);margin:0}
+.credits{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.credits summary{cursor:pointer;color:var(--sky);min-height:24px}
+.credits p{margin:8px 0 0}
+.credits a{color:var(--sky)}
+/* éléments propres au téléphone : écran de départ, barre de jeu (retour, contexte, score) */
+.start,.back,.ctx,.pill{display:none}
+/* Téléphone et tablette étroite : deux écrans, dans une page qui défile normalement.
+   L'écran de départ (body.on-start) choisit la région et le mode. L'écran de jeu met la carte en haut,
+   le champ juste dessous, puis la question avec Indice et Passer, puis les statistiques : sans clavier,
+   la carte, le champ et la question tiennent dans l'écran. Le clavier se
+   referme après chaque réponse, et la page revient en haut pour montrer toute la carte. La hauteur de la
+   carte (svh : écran sans clavier) ne change pas avec le clavier : pas de redessin, le zoom reste fluide.
+   Clavier ouvert, c'est le bas de la carte qui reste visible : le pays y est centré et le message s'y affiche. */
+@media(max-width:860px){
+  body{display:block;height:auto;overflow:visible}
+  body.on-start .topbar,body.on-start main{display:none}
+  body.on-start .start{display:block}
+  .topbar{flex-wrap:nowrap;padding:8px 12px;gap:10px}
+  .topbar .brand,.topbar .region,.topbar .seg{display:none}
+  .back{display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:28px;line-height:1;color:var(--sky);background:none;border:0}
+  .ctx{display:flex;flex-direction:column;flex:1;line-height:1.2}
+  .ctx b{font-size:16px}.ctx small{font-size:13px;color:var(--mute)}
+  .pill{display:block;color:var(--sky);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  main{display:flex;flex-direction:column;gap:8px;padding:10px 12px 16px}
+  aside{display:contents}
+  .intro,aside .credits,#restart{display:none}
+  .q{order:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;border:0;padding:0}
+  .q h2{font-size:22px;margin:0}
+  .q form{grid-column:1/-1;grid-row:1;margin:0 0 6px}
+  .q h2{grid-row:2}
+  .q .row{grid-column:2;grid-row:2;flex-wrap:nowrap}
+  .q .row button{min-height:38px;padding:0 12px;font-size:14px}
+  .q .sub{grid-column:1/-1;grid-row:3;margin:0;font-size:14px}
+  .fig{order:1;height:min(calc(100svh - 200px),600px);min-height:260px}
+  .score,.bar,.legend{order:3}
+  /* le message de réponse s'affiche en bandeau sur le bas de la carte (déplacé dans #fig par le script) */
+  .fig .fb{position:absolute;z-index:4;bottom:8px;left:8px;right:8px;margin:0;min-height:0;padding:6px 10px;font-size:14px;line-height:1.3;background:rgba(8,31,55,.92);border:1px solid var(--line);border-radius:6px;pointer-events:none}
+  .fig .fb:empty{display:none}
+  /* écran de départ */
+  .start{padding:20px 16px 32px}
+  .start .brand{font-size:22px;margin:4px 0 8px}.start .brand img{width:36px;height:36px}
+  .start h2{font-weight:400;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cards button{display:block;text-align:left;padding:10px 12px;min-height:62px;border-radius:8px;background:var(--sea);line-height:1.3}
+  .cards b{display:block;font-size:16px}.cards span{font-size:13px;color:var(--mute);font-weight:400}
+  .cards button[aria-pressed=true]{border-color:var(--sky);background:var(--sky);color:#0a2540}
+  .cards button[aria-pressed=true] span{color:#0a2540}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border-radius:22px;padding:0 16px}
+  .chips button[aria-pressed=true]{background:var(--sky);color:#0a2540;font-weight:700;border-color:var(--sky)}
+  /* « Jouer » reste visible en bas de l'écran, même quand la liste des régions dépasse */
+  .go-bar{position:sticky;bottom:0;z-index:2;margin-top:16px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 24px)}
+  .start .go{width:100%;min-height:54px;font-size:18px;border-radius:8px}
+  .start .resume{width:100%;margin-top:8px;min-height:36px;background:none;border:0;color:var(--sky);font-size:15px}
+  .start .credits{margin-top:24px}
+}
+@media(prefers-reduced-motion:reduce){.land{transition:none}.target{animation:none}.shake{animation:none}}

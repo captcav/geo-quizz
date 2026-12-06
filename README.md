@@ -13,7 +13,9 @@ scripts/  génération des fichiers de public/ marqués « généré » ci-desso
 
 Le dossier `public/` est autonome :
 
-- `index.html` contient le HTML, le CSS et le code de l'interface (carte D3, partie, affichage).
+- `index.html` contient le HTML de la page, `style.css` sa mise en page, et `app/` le code de
+  l'interface en six scripts (partie, carte D3, panneau, téléphone, actions, démarrage).
+- `fonts/` contient la police Hanken Grotesk.
 - `data.js` contient la liste des pays (noms, capitales, continents…), celle des départements et celle des États des États-Unis. Il est **généré** :
   ne pas le modifier à la main (voir « Données des pays »).
 - `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
@@ -109,7 +111,20 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
   le mode de même rôle à garder en changeant de région.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
 
-**`index.html`** : l'interface. Elle lit `modeOf(S.kind)` et ne teste jamais le mode.
+**L'interface** : `index.html` (le HTML), `style.css` (la mise en page) et les scripts de
+`app/`. Elle lit `modeOf(S.kind)` et ne teste jamais le mode. Les scripts de `app/` sont des
+scripts classiques, chargés dans cet ordre par `index.html` : ils partagent leurs déclarations, et
+chacun n'utilise au chargement que celles des précédents (`test/unit/lib.test.mjs` vérifie que
+`index.html` les charge tous).
+
+| Fichier | Rôle |
+|---|---|
+| `app/game.js` | état de la partie `S`, enregistrement (`save`, `restore`), chronomètre |
+| `app/map.js` | carte D3 : projection, encarts, couleurs, cadrage sur le pays (`focusTarget`), calques Formes et Drapeaux |
+| `app/panel.js` | panneau : boutons de mode, question, score, bilan, messages |
+| `app/phone.js` | téléphone (sous 860 px) : message sur la carte, écran de départ |
+| `app/actions.js` | actions du joueur : répondre, cliquer, indice, passer |
+| `app/boot.js` | chargement des frontières, démarrage, branchement des boutons |
 
 La page occupe la hauteur de l'écran sans défiler : une barre en haut (région, modes), puis la
 carte et le panneau de jeu côte à côte ; les règles et les crédits sont repliés en bas du
@@ -128,6 +143,9 @@ Le clavier se referme après chaque réponse et la page remonte pour montrer tou
 - `renderView()` : le seul aiguillage d'affichage. La carte reste dessous ; le calque de la
   silhouette ou du drapeau la couvre selon la vue du mode.
 - `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
+
+En ligne, le workflow ajoute le commit en suffixe à chaque script et à `style.css` (voir
+Publication) : un nouveau script de `app/` y est pris automatiquement.
 
 **Ajouter une région** : ajouter une entrée à `REGIONS` (libellé, filtre, projection, et `ds`
 si elle porte sur un autre jeu de données que les pays).
@@ -233,7 +251,7 @@ et pays à deviner) pour que les tests sachent quoi répondre.
 
 À chaque push sur `main`, le workflow `.github/workflows/pages.yml` lance les tests unitaires
 et de bout en bout, puis publie le dossier `public/` s'ils passent. Si un test échoue, rien
-n'est publié et la version en ligne reste la précédente. Au moment de publier, les scripts et
+n'est publié et la version en ligne reste la précédente. Au moment de publier, les scripts, la feuille de style et
 les frontières sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le navigateur garde les
 fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
 ancien script. Les pull requests sont testées mais pas publiées.
