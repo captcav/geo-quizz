@@ -9,7 +9,7 @@ async function seed(page, { kind = "pays", set = "europe", order } = {}) {
   await page.addInitScript(([state]) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("eu-quiz", JSON.stringify(state));
+    localStorage.setItem("geo-quizz", JSON.stringify(state));   // SAVE_KEY de index.html
   }, [{ set, kind, order: order ?? FIRST, idx: 0, found: [], skipped: [], errors: 0, hint: 0, elapsed: 0 }]);
 }
 
@@ -360,14 +360,6 @@ test("le menu Région liste les continents avec leur nombre de pays", async ({ p
   const opts = await page.locator("#region option").allTextContents();
   expect(opts).toEqual(["Europe (47)", "Union européenne (27)", "Afrique (55)", "Asie (49)",
     "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)", "États-Unis (États) (56)"]);
-});
-
-test("une ancienne sauvegarde « Toute l'Europe » reprend en Europe", async ({ page }) => {
-  await seed(page, { set: "all" });
-  await open(page);
-  await expect(page.locator("#region")).toHaveValue("europe");
-  await expect(page.locator("#prompt")).toHaveText("Pays 1 sur 3");
-  expect((await current(page)).name).toBe("France");
 });
 
 test("passer en Afrique : nouvelle partie, carte de l'Afrique, pays visible", async ({ page }) => {

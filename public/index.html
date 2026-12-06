@@ -18,7 +18,7 @@
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* VOICE everyday game, calm atlas with one bright pin
    IDEA an atlas plate where the pink country is the question
-   PICTURE the D3 map of Europe; found countries light up sky blue
+   PICTURE the D3 map of the chosen region; found countries light up sky blue
    COLOUR deep sea #0a2540 in both themes, sky #8fd3ff found, pink #ff5c8a target, amber #ffb36b skipped
    TYPE Hanken Grotesk 300 very large + Hanken Grotesk
    LAYOUT laptop: map 2/3 left, question panel right; phone: map then answer box */
@@ -247,7 +247,8 @@ input:placeholder-shown + .clear,input:disabled + .clear{display:none}
 <script>
 {
 const {byId,ALIAS,REGIONS,DATASETS,ALL_MODES,isInset,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT} = GeoQuiz;
-const SAVE_KEY = "eu-quiz", SAVE_VERSION = 2;
+// partie en cours, enregistrée dans le localStorage du navigateur sous cette clé (voir save et boot)
+const SAVE_KEY = "geo-quizz", SAVE_VERSION = 2;
 const $ = s=>document.getElementById(s);
 const svg = d3.select("#map"), fig = $("fig"), tip = $("tip");
 
@@ -264,7 +265,6 @@ function newGame(set = S?.set || "europe", kind = S?.kind || "pays"){
   runStart = null;
 }
 function restore(saved){
-  if(saved && saved.set==="all") saved.set = "europe";   // sauvegardes d'avant les continents
   const ok = saved && typeof saved==="object" && saved.kind in ALL_MODES && saved.set in REGIONS
     && modeOf(saved.kind).ds===dsOf(saved.set)
     && Array.isArray(saved.order) && saved.order.every(id=>byId.has(id));

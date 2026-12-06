@@ -2,7 +2,7 @@
   "name": "geo-quizz",
   "private": true,
   "license": "MIT",
-  "description": "Quiz de géographie sur les pays d'Europe (D3.js)",
+  "description": "Quiz de géographie : pays du monde, départements français et États des États-Unis (D3.js)",
   "scripts": {
     "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-us.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs",
     "serve": "python3 -m http.server 4173 -d public",
