@@ -228,12 +228,7 @@ et de bout en bout, puis publie le dossier `public/` s'ils passent. Si un test �
 n'est publié et la version en ligne reste la précédente. Au moment de publier, les scripts et
 les frontières sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le navigateur garde les
 fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
-ancien script. Les pull requests sont testées mais
-pas publiées.
-
-**Artifact Claude** : le dossier `public/` y est aussi publié tel quel, JSON et drapeaux compris,
-parce que la page ne peut charger que ses propres fichiers et quelques CDN. Il sert à essayer
-une version avant de la pousser sur `main` : https://claude.ai/artifact/Ajy4acPXxhPNbUjX35xnLo
+ancien script. Les pull requests sont testées mais pas publiées.
 
 ## Sources et licences
 
