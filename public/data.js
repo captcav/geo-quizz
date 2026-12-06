@@ -360,7 +360,7 @@ const DATA = {countries: [
   {"code":"54","name":"Virginie-Occidentale","alt":["West Virginia"],"cap":"Charleston","capAlt":[]},
   {"code":"55","name":"Wisconsin","alt":[],"cap":"Madison","capAlt":[]},
   {"code":"56","name":"Wyoming","alt":[],"cap":"Cheyenne","capAlt":[]},
-  {"code":"60","name":"Samoa américaines","alt":["American Samoa"],"cap":"Pago Pago","capAlt":[],"status":"territoire"},
+  {"code":"60","name":"Samoa américaines","alt":["American Samoa"],"cap":"Pago Pago","capAlt":["Fagatogo"],"status":"territoire"},
   {"code":"66","name":"Guam","alt":[],"cap":"Hagåtña","capAlt":["Agana"],"status":"territoire"},
   {"code":"69","name":"Îles Mariannes du Nord","alt":["Mariannes du Nord","Northern Mariana Islands"],"cap":"Saipan","capAlt":[],"status":"territoire"},
   {"code":"72","name":"Porto Rico","alt":["Puerto Rico"],"cap":"San Juan","capAlt":[],"status":"territoire"},

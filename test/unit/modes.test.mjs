@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import core from "../../public/core.js";
 
-const { C, byId, MODES, check, otherOf, poolFor } = core;
+const { C, byId, MODES, check, otherOf, trapOf, poolFor } = core;
 const FR = byId.get("250"), DE = byId.get("276");
 
 test("les 5 modes, dans l'ordre des boutons", () => {
@@ -69,6 +69,16 @@ test("modes à saisie : le pays est montré tout de suite ; Localiser : seulemen
   assert.equal(W.hints.length, 2);
   // micro-États exclus : impossibles à cliquer à cette échelle
   assert.equal(poolFor("europe", "where").length, 44);
+});
+
+test("Abidjan est refusée pour la Côte d'Ivoire, avec un message qui ne donne pas la réponse", () => {
+  const CI = C.find(c => c.iso === "CI");
+  assert.equal(check("Yamoussoukro", CI, "cap"), "ok");
+  assert.equal(check("abidjan", CI, "cap"), "trap");
+  assert.equal(check("Abidjan", byId.get("276"), "cap"), "trap");   // aussi pour un autre pays
+  assert.match(trapOf("ABIDJAN", "cap"), /capitale économique/);
+  assert.doesNotMatch(trapOf("Abidjan", "cap"), /Yamoussoukro/);
+  assert.equal(trapOf("Abidjan", "pays"), null);
 });
 
 test("otherOf retrouve le pays d'une réponse exacte d'un autre pays", () => {

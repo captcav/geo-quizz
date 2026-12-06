@@ -54,7 +54,8 @@ export const US_STATES = [
   ["55", "Wisconsin", "Madison"],
   ["56", "Wyoming", "Cheyenne"],
   // territoires habités
-  ["60", "Samoa américaines", "Pago Pago", ["American Samoa"]],
+  // Fagatogo, quartier de Pago Pago où siège le parlement, est la capitale selon la Constitution du territoire
+  ["60", "Samoa américaines", "Pago Pago", ["American Samoa"], ["Fagatogo"]],
   ["66", "Guam", "Hagåtña", [], ["Agana"]],
   ["69", "Îles Mariannes du Nord", "Saipan", ["Mariannes du Nord", "Northern Mariana Islands"]],
   ["72", "Porto Rico", "San Juan", ["Puerto Rico"]],

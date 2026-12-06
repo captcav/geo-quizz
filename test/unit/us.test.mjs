@@ -12,6 +12,12 @@ const { U, byId, US_MODES, MODES, DEP_MODES, INSETS, isInset, check, otherOf, po
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public");
 const us = code => byId.get("U" + code);
 
+test("Samoa américaines : Pago Pago et Fagatogo (capitale selon la Constitution) acceptées", () => {
+  const AS = byId.get("U60");
+  assert.equal(check("Pago Pago", AS, "ucap"), "ok");
+  assert.equal(check("Fagatogo", AS, "ucap"), "ok");
+});
+
 test("56 entités : 50 États, Washington D.C. et 5 territoires", () => {
   assert.equal(U.length, 56);
   assert.equal(new Set(U.map(s => s.code)).size, 56);

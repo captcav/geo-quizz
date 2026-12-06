@@ -138,6 +138,8 @@ const MODES = {
     placeholder: "Nom de la capitale",
     answers: c => [c.cap, ...c.capAlt], lookup: "caps",
     wrongType: "C'est un nom de pays : on cherche sa capitale.",
+    // villes souvent prises pour une capitale : refusées, avec un message qui ne donne pas la réponse
+    traps: {"Abidjan": "Abidjan est la capitale économique de la Côte d'Ivoire, pas sa capitale."},
     prompt: c => c.name,
     sub: (c,i,n) => `Quelle est sa capitale ? (${i} sur ${n})`,
     ok: c => `Oui, la capitale de ${c.name} est ${c.cap}`,
@@ -307,7 +309,8 @@ const kindFor = (set, kind) => {
 const tipOf = c => c.ds==="dep" ? `${c.code} ${c.name} · ${c.cap}` : `${c.name}${c.ds==="us"?terr(c):""} · ${c.cap}`;
 
 // Résultat : "empty", "ok", "typo" (acceptée avec une faute), "other" (réponse exacte d'un autre pays),
-// "country" (nom de pays alors que le mode attend autre chose), "bad".
+// "country" (nom de pays alors que le mode attend autre chose), "trap" (ville souvent prise pour
+// la capitale, voir trapOf), "bad".
 // Une faute de frappe n'est acceptée que si la saisie n'est pas au moins aussi proche d'un autre pays
 // (« Nigeri » est plus proche de Nigeria que de Niger : refusé pour le Niger).
 function check(guess,c,kind){
@@ -316,6 +319,7 @@ function check(guess,c,kind){
   const table = LOOKUP[M.lookup], exact = table.get(g);
   if(exact===c) return "ok";
   if(exact) return "other";
+  if(trapOf(guess,kind)) return "trap";
   if(M.wrongType && LOOKUP[M.wrongTable].has(g)) return "country";
   let best = Infinity;
   for(const n of M.answers(c)){
@@ -327,6 +331,9 @@ function check(guess,c,kind){
   return "typo";
 }
 // l'autre pays dont la réponse exacte a été tapée (pour « Non, ce n'est pas … »)
+// le message d'une ville piège du mode (traps), ou null
+const trapOf = (guess,kind) => { const T = modeOf(kind).traps || {}, g = norm(guess);
+  const k = Object.keys(T).find(k=>norm(k)===g); return k ? T[k] : null; };
 const otherOf = (guess,kind) => LOOKUP[modeOf(kind).lookup].get(norm(guess)) || null;
 
 // la série : les éléments de la région jouables dans le mode (le mode doit être celui de la région)
@@ -360,6 +367,6 @@ function mainPolygons(polys, geo, id){
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
 const TINY = C.filter(c=>c.tiny).map(c=>c.id);
-const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT};
+const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);
