@@ -202,10 +202,18 @@ Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale
 
 ```bash
 npm install          # une fois : Playwright, D3, outils de génération
+npx playwright install webkit   # une fois : le moteur de Safari
 npm test             # tout
 npm run test:unit    # tests unitaires (node --test), sans navigateur
-npm run test:e2e     # tests de bout en bout (Playwright, dans le Chrome installé)
+npm run test:e2e     # tests de bout en bout (Playwright), dans trois navigateurs
+npx playwright test --project=chrome   # un seul : chrome, safari ou iphone
 ```
+
+Les tests de bout en bout tournent dans trois navigateurs (`playwright.config.mjs`) :
+`chrome` (toute la suite, le Chrome installé en local), `safari` (toute la suite dans WebKit,
+le moteur de Safari) et `iphone` (les tests marqués `@phone`, dans WebKit avec un profil d'iPhone :
+écran, tactile, navigateur mobile). Le vrai clavier d'un téléphone ne se simule pas : la
+disposition avec clavier ouvert reste à vérifier à la main.
 
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, nombre de pays par région) et silhouettes calculées sur les vraies

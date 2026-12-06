@@ -24,6 +24,18 @@ async function open(page) {
   return errors;
 }
 
+// Écran de téléphone : avec le profil iPhone (projet iphone), on garde son écran ; sinon (Chrome,
+// Safari de bureau), on réduit la fenêtre à la taille donnée.
+const phone = async (page, width, height) => {
+  if (page.viewportSize().width > 500) await page.setViewportSize({ width, height });
+};
+
+// Le rectangle de la silhouette (mode Formes), une fois dessinée : WebKit la dessine un peu plus tard.
+const silBox = async page => {
+  await expect(page.locator("#shape path.sil")).toBeVisible();
+  return page.locator("#shape path.sil").boundingBox();
+};
+
 const answer = async (page, text) => {
   await page.fill("#answer", text);
   await page.press("#answer", "Enter");
@@ -115,7 +127,7 @@ test("mode Formes : silhouette seule, sans outils de zoom, 44 pays", async ({ pa
   await expect(page.locator("#shape")).toBeVisible();
   await expect(page.locator(".tools")).toBeHidden();
   await expect(page.locator("#region option:checked")).toHaveText("Europe (44)");
-  const box = await page.locator("#shape path.sil").boundingBox();
+  const box = await silBox(page);
   expect(box.width).toBeGreaterThan(150);
   expect(box.height).toBeGreaterThan(150);
 
@@ -210,8 +222,8 @@ test("une partie complète sur l'UE en mode Drapeaux se termine sans faute", asy
   await expect(page.locator("#answer")).toBeDisabled();
 });
 
-test("téléphone : l'écran de départ choisit la région et le mode, « ‹ » y revient, « Reprendre » reprend", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("téléphone : l'écran de départ choisit la région et le mode, « ‹ » y revient, « Reprendre » reprend", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 390, 844);
   await seed(page, { order: ["250", "380", "578"] });
   await open(page);
   await expect(page.locator("#start")).toBeVisible();
@@ -241,8 +253,8 @@ test("téléphone : l'écran de départ choisit la région et le mode, « ‹ »
   expect(await targetIsOnTop(page)).toBe(true);
 });
 
-test("aucun défilement horizontal sur téléphone, au départ et dans chaque mode", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 760 });
+test("aucun défilement horizontal sur téléphone, au départ et dans chaque mode", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 375, 760);
   await open(page);
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow(), "départ").toBeLessThanOrEqual(0);
@@ -257,8 +269,8 @@ test("aucun défilement horizontal sur téléphone, au départ et dans chaque mo
   }
 });
 
-test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiques, tout tient dans l'écran, le clavier se referme après une bonne réponse", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiques, tout tient dans l'écran, le clavier se referme après une bonne réponse", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 390, 844);
   await seed(page, { order: ["250", "380", "578"] });
   await open(page);
   await page.click("#play");
@@ -269,7 +281,7 @@ test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiqu
   const hint = await page.locator("#hint").boundingBox(), stats = await page.locator(".score").boundingBox();
   expect(input.y + input.height).toBeLessThanOrEqual(hint.y);   // au-dessus d'Indice et Passer
   expect(hint.y + hint.height).toBeLessThanOrEqual(stats.y);    // eux-mêmes au-dessus des statistiques
-  expect(input.y + input.height).toBeLessThanOrEqual(844);     // et la carte comme le champ tiennent dans l'écran
+  expect(input.y + input.height).toBeLessThanOrEqual(page.viewportSize().height);   // et la carte comme le champ tiennent dans l'écran
   expect(await targetIsOnTop(page)).toBe(true);
   await page.evaluate(() => { window.__redraws = 0; new MutationObserver(() => window.__redraws++).observe(document.getElementById("map"), { childList: true }); });
   await page.focus("#answer");
@@ -288,16 +300,21 @@ test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiqu
 });
 
 // Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle
-// peut tomber ailleurs, comme pour la France avec l'outre-mer).
+// peut tomber ailleurs, comme pour la France avec l'outre-mer). On préfère un point bien à
+// l'intérieur, entouré du même pays à 3 px : sur une côte, WebKit arrondit les coordonnées du clic
+// autrement que elementFromPoint, et le clic tomberait dans la mer.
 async function pointOn(page, id) {
   const p = await page.evaluate(id => {
     const f = document.getElementById("fig").getBoundingClientRect();
+    const on = (x, y) => { const el = document.elementFromPoint(x, y); return el?.classList.contains("land") && el.__data__?.item?.id === id; };
+    let edge = null;
     for (let x = f.left + 4; x < f.right; x += 6)
       for (let y = f.top + 4; y < Math.min(f.bottom, innerHeight); y += 6) {
-        const el = document.elementFromPoint(x, y);
-        if (el?.classList.contains("land") && el.__data__?.item?.id === id) return { x, y };
+        if (!on(x, y)) continue;
+        if (on(x - 3, y) && on(x + 3, y) && on(x, y - 3) && on(x, y + 3)) return { x: Math.round(x), y: Math.round(y) };
+        edge ??= { x, y };
       }
-    return null;
+    return edge;
   }, id);
   expect(p, `pays ${id} introuvable à l'écran`).not.toBeNull();
   return p;
@@ -392,7 +409,7 @@ test("Monde : 201 pays sur la carte, et le Brésil se devine", async ({ page }) 
 test("mode Formes hors d'Europe : la silhouette des États-Unis", async ({ page }) => {
   await seed(page, { kind: "shape", set: "namerica", order: ["840", "124", "484"] });
   await open(page);
-  const box = await page.locator("#shape path.sil").boundingBox();
+  const box = await silBox(page);
   expect(box.width).toBeGreaterThan(150);
   expect(box.height).toBeGreaterThan(100);
   await answer(page, "États-Unis");
@@ -487,7 +504,7 @@ test("mode Localiser : cliquer la Gironde, puis Mayotte dans son encart", async 
 test("Formes d'un département, et retour à l'Europe avec le mode équivalent", async ({ page }) => {
   await seed(page, { set: "france", kind: "dshape", order: ["D29", "D33"] });
   await open(page);
-  const box = await page.locator("#shape path.sil").boundingBox();
+  const box = await silBox(page);
   expect(box.width).toBeGreaterThan(150);
   await answer(page, "Finistère");
   await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 2");
@@ -573,7 +590,7 @@ test("États-Unis, mode Localiser : un encart minuscule (Mariannes du Nord) se c
 test("États-Unis : la forme du Texas, puis retour en France avec le mode Formes", async ({ page }) => {
   await seed(page, { set: "usa", kind: "ushape", order: ["U48", "U06"] });
   await open(page);
-  const box = await page.locator("#shape path.sil").boundingBox();
+  const box = await silBox(page);
   expect(box.width).toBeGreaterThan(150);
   await answer(page, "Texas");
   await expect(page.locator("#prompt")).toHaveText("Forme 2 sur 2");

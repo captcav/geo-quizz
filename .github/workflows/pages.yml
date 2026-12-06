@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       - name: Fichiers générés à jour
         run: npm run build && git diff --exit-code -- public/
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:unit
       - run: npm run test:e2e
       - name: Rapport en cas d'échec
