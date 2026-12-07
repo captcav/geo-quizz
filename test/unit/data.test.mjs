@@ -72,7 +72,11 @@ test("les drapeaux sont des SVG sans script ni ressource externe", () => {
   for (const f of fs.readdirSync(path.join(PUBLIC, "flags"))) {
     const svg = fs.readFileSync(path.join(PUBLIC, "flags", f), "utf8");
     assert.match(svg, /^<svg[\s>]/, f);
-    assert.doesNotMatch(svg, /<script|\son\w+=|href=|<image|<foreignObject|url\(|@import/i, f);
+    assert.doesNotMatch(svg, /<script|\son\w+=|<image|<foreignObject|@import/i, f);
+    // seules les références internes au fichier (#id) sont permises
+    assert.doesNotMatch(svg, /href\s*=\s*["'](?!#)|url\(\s*["']?(?!#)/i, f);
+    // taille intrinsèque commune, posée par scripts/build-flags.mjs : la page la réduit sans déformer
+    assert.match(svg, /^<svg[^>]*\swidth="1000"[^>]*\sviewBox=/, f);
   }
 });
 

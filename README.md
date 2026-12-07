@@ -25,7 +25,7 @@ Le dossier `public/` est autonome :
 - `departements.json` contient celles des départements, chargées seulement si l'on choisit la France. Il est **généré**.
 - `us-states.json` contient celles des États-Unis, chargées seulement si l'on choisit les États-Unis. Il est **généré**.
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
-- `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…).
+- `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…), dans leurs vraies proportions. Il est **généré** (voir « Fichiers générés »).
 - `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
 
 ## Lancer en local
@@ -195,6 +195,18 @@ sélection, zoom et transitions) et `feature` de topojson-client : 29 Ko en gzip
 pour D3 entier et topojson-client depuis un CDN. Pour utiliser une nouvelle fonction de D3, il
 faut l'ajouter à la liste du script ; le test `test/unit/lib.test.mjs` signale un oubli.
 
+### Drapeaux : `public/flags/`
+
+`node scripts/build-flags.mjs` copie depuis svg-country-flags (dessins de Wikipédia, domaine
+public) le drapeau de chacun des 202 pays du quiz, l'allège avec svgo (titres et descriptions
+compris) et lui donne une taille intrinsèque commune de 1000 px de large, la hauteur suivant ses
+proportions. La page réduit l'image à la place disponible sans la déformer : la Suisse reste
+carrée, le Népal garde sa forme, et l'ombre portée (`filter: drop-shadow`) suit le contour.
+Chaque drapeau n'est chargé qu'à son tour (le suivant est préchargé) : 2,5 Mo en tout, de
+quelques Ko pour la plupart à 230 Ko pour les plus chargés en armoiries (Salvador, Bolivie).
+Le script écrit aussi `public/licenses/svg-country-flags.txt`. Un test vérifie qu'aucun
+drapeau ne contient de script ni de référence externe.
+
 ### Frontières des départements : `public/departements.json`
 
 `node scripts/build-departements.mjs` part de `departements-avec-outre-mer.geojson` du projet
@@ -291,8 +303,9 @@ Les textes des licences des fichiers redistribués sont dans `public/licenses/`,
   [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
   [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi
   sous ODbL. Capitales et noms alternatifs ajoutés par le projet.
-- Drapeaux : [country-flag-icons 1.5.13](https://gitlab.com/catamphetamine/country-flag-icons)
-  (MIT). Les emblèmes y sont simplifiés.
+- Drapeaux : dessins de Wikipédia, domaine public, via
+  [svg-country-flags 1.2.10](https://github.com/hjnilsson/country-flags), allégés par svgo
+  (voir « Fichiers générés »).
 - Police : [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) (SIL OFL 1.1), version
   variable de [@fontsource-variable/hanken-grotesk 5.3.1](https://fontsource.org/fonts/hanken-grotesk),
   dans `public/fonts/` (sous-ensembles latin et latin étendu).
