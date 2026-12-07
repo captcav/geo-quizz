@@ -41,7 +41,11 @@ function renderEnd(){
   if(current()){ end.hidden = true; return; }
   const M = mode(), n = S.order.length, pct = Math.round(S.found.length/n*100);
   const missed = S.skipped.map(id=>M.missed(byId.get(id)));
-  end.innerHTML = `<h2>${pct===100&&!S.errors?"Sans faute !":"Bravo !"}</h2><p>${S.found.length} ${M.foundLabel} sur ${n} (${pct} %), ${S.errors} erreur${S.errors>1?"s":""}, en ${fmtT(elapsed())}.</p>${missed.length?`<p class="missed">Passés : ${missed.map(t=>t.replace(/[&<>]/g,"")).join(", ")}</p>`:""}<div class="row" style="margin-top:12px"><button id="again" class="submit">Rejouer</button></div>`;
+  const rank = S.scoredAt ? scoreRank() : -1, key = scoreKey(S.set,S.kind);
+  const best = rank===0 ? (loadScores()[key].length>1 ? "Nouveau record !" : "Premier score enregistré pour cette région et ce mode.")
+             : rank>0 ? `${rank+1}<sup>e</sup> meilleur score.` : "";
+  const link = `scores.html${S.scoredAt?`?last=${encodeURIComponent(S.scoredAt)}`:""}#${encodeURIComponent(key)}`;
+  end.innerHTML = `<h2>${pct===100&&!S.errors?"Sans faute !":"Bravo !"}</h2><p>${S.found.length} ${M.foundLabel} sur ${n} (${pct} %), ${S.errors} erreur${S.errors>1?"s":""}, en ${fmtT(elapsed())}.</p>${best?`<p class="best">${best}</p>`:""}${missed.length?`<p class="missed">Passés : ${missed.map(t=>t.replace(/[&<>]/g,"")).join(", ")}</p>`:""}<div class="row" style="margin-top:12px"><button id="again" class="submit">Rejouer</button><a class="btn" id="to-scores" href="${link}">Meilleurs scores</a></div>`;
   end.hidden = false;
   $("again").onclick = ()=>{ newGame(); start(); };
 }

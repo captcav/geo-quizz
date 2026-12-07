@@ -201,6 +201,66 @@ test("la croix vide le champ et y laisse le curseur", async ({ page }) => {
   await expect(page.locator("#clear")).toBeHidden();
 });
 
+test("meilleurs scores : une partie terminée est classée, le bilan donne son rang, la page la montre", async ({ page }) => {
+  await seed(page);
+  await open(page);
+  await answer(page, "Atlantide");                                   // une erreur
+  for (let i = 0; i < 3; i++) await answer(page, (await current(page)).name);
+  await expect(page.locator("#end .best")).toHaveText("Premier score enregistré pour cette région et ce mode.");
+  // deuxième partie, sans erreur : nouveau record. La page enregistre sa partie en la quittant :
+  // la nouvelle est donc posée au début du chargement suivant.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("second")) return;
+    if (!sessionStorage.getItem("first-done")) return;
+    sessionStorage.setItem("second", "1");
+    localStorage.setItem("geo-quizz", JSON.stringify({ set: "europe", kind: "pays", order: ["250", "276", "380"], idx: 0, found: [], skipped: [], errors: 0, hint: 0, elapsed: 0 }));
+  });
+  await page.evaluate(() => sessionStorage.setItem("first-done", "1"));
+  await page.reload();
+  await expect(page.locator("#prompt")).toHaveText("Pays 1 sur 3");
+  for (let i = 0; i < 3; i++) await answer(page, (await current(page)).name);
+  await expect(page.locator("#end .best")).toHaveText("Nouveau record !");
+  await page.reload();                                                // le bilan retrouve son rang après un rechargement
+  await expect(page.locator("#end .best")).toHaveText("Nouveau record !");
+  await page.click("#to-scores");
+  await expect(page).toHaveURL(/scores\.html\?last=.+#europe%7Cpays$/);
+  await expect(page.locator(".region-scores h2")).toHaveText(["Europe"]);
+  await expect(page.locator(".region-scores h3")).toHaveText(["Pays"]);
+  const rows = page.locator(".scores-table tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toHaveClass("last");                      // la partie qui vient de finir
+  await expect(rows.nth(0).locator("td").nth(1)).toHaveText("3 / 3 (100 %)");
+  await expect(rows.nth(0).locator("td").nth(2)).toHaveText("0");
+  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("1");
+  page.once("dialog", d => d.accept());
+  await page.click("#reset");
+  await expect(page.locator(".empty")).toBeVisible();
+  await page.click("text=‹ Retour au jeu");
+  await expect(page.locator("#end")).toBeVisible();                   // la partie terminée est toujours là
+});
+
+test("le trophée de la barre du haut mène aux scores, sans faire passer la barre sur deux lignes en 1000 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await open(page);
+  const bar = await page.locator(".topbar").boundingBox();
+  const link = page.getByRole("link", { name: "Meilleurs scores" });
+  const box = await link.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+  expect(bar.height).toBeLessThan(80);   // une seule ligne
+  await link.click();
+  await expect(page.locator("h1")).toHaveText("Meilleurs scores");
+});
+
+test("téléphone : l'écran de départ mène aux meilleurs scores", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 390, 844);
+  await open(page);
+  await page.click(".start-scores a");
+  await expect(page.locator("h1")).toHaveText("Meilleurs scores");
+  await expect(page.locator(".empty")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("Indice puis Passer", async ({ page }) => {
   await seed(page);
   await open(page);

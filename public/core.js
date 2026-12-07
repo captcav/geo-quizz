@@ -421,9 +421,21 @@ function mainPolygons(polys, geo, id){
   return polys.filter(p => p===main || geo.distance(c0, geo.centroid(poly(p)))<=limit);
 }
 
+// Meilleurs scores : pour chaque région et mode, les SCORES_MAX meilleures parties terminées,
+// enregistrées dans le localStorage sous SCORES_KEY : {"europe|pays": [{found, total, errors,
+// skipped, time (ms), date (ISO)}, …]}. Classement : plus d'éléments trouvés, puis moins
+// d'erreurs, puis temps plus court.
+const SCORES_KEY = "geo-quizz-scores", SCORES_MAX = 5;
+const scoreKey = (set,kind) => `${set}|${kind}`;
+const byRank = (a,b) => b.found-a.found || a.errors-b.errors || a.time-b.time;
+// ajoute une partie terminée ; renvoie le nouveau tableau et son rang (0 : record, -1 : hors classement)
+function addScore(table, set, kind, entry){
+  const k = scoreKey(set,kind), list = [...(Array.isArray(table?.[k]) ? table[k] : []), entry].sort(byRank).slice(0,SCORES_MAX);
+  return {table:{...table, [k]:list}, rank:list.indexOf(entry)};
+}
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
 const TINY = C.filter(c=>c.tiny).map(c=>c.id);
-const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT};
+const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT,SCORES_KEY,SCORES_MAX,scoreKey,addScore};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);

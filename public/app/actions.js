@@ -8,7 +8,7 @@ function start(){
 
 function next(){
   S.idx++; S.hint=0;
-  if(!current()) pause();
+  if(!current()){ pause(); recordScore(); }
   save(); tick(); render(); focusTarget();
   $("answer").value="";
   // téléphone : le clavier se referme et la page remonte, pour voir toute la carte et le pays suivant

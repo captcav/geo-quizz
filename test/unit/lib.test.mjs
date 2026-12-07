@@ -25,6 +25,12 @@ test("index.html charge chaque script de public/app/, et rien d'autre n'y traîn
   assert.doesNotMatch(html, /<script>/);   // plus de script dans la page elle-même
 });
 
+test("scores.html charge les données, core.js et son script", () => {
+  const page = fs.readFileSync(path.join(PUBLIC, "scores.html"), "utf8");
+  assert.deepEqual([...page.matchAll(/<script src="([^"]+)">/g)].map(m => m[1]), ["data.js", "core.js", "scores.js"]);
+  assert.doesNotMatch(page, /https?:\/\/(?!www\.w3)/);
+});
+
 test("la page ne dépend plus d'un CDN", () => {
   assert.doesNotMatch(html, /<script[^>]+src="https?:/);
 });

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meilleurs scores · Geo-quizz</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+<header class="topbar">
+  <a class="brand" href="./"><img src="favicon.svg" alt="" width="26" height="26">Geo-quizz</a>
+  <a class="btn" href="./">‹ Retour au jeu</a>
+</header>
+<main>
+  <h1>Meilleurs scores</h1>
+  <p class="lead">Les 5 meilleures parties terminées, par région et par mode. Classement : le plus d'éléments trouvés, puis le moins d'erreurs, puis le temps le plus court. Les scores sont enregistrés dans ce navigateur, sur cet appareil.</p>
+  <div id="list"></div>
+  <button class="reset" id="reset" type="button" hidden>Effacer les scores</button>
+</main>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="scores.js"></script>
+</body>
+</html>

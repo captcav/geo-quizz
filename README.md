@@ -16,6 +16,7 @@ Le dossier `public/` est autonome :
 - `index.html` contient le HTML de la page, `style.css` sa mise en page, et `app/` le code de
   l'interface en six scripts (partie, carte D3, panneau, téléphone, actions, démarrage).
 - `fonts/` contient la police Hanken Grotesk.
+- `scores.html` et `scores.js` : la page des meilleurs scores.
 - `data.js` contient la liste des pays (noms, capitales, continents…), celle des départements et celle des États des États-Unis. Il est **généré** :
   ne pas le modifier à la main (voir « Données des pays »).
 - `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
@@ -88,6 +89,13 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 - **Aides :** indice, possibilité de passer, score, chronomètre (en pause quand l'onglet est
   caché) et bilan de fin.
 - **Sauvegarde :** la partie en cours est enregistrée dans le `localStorage` du navigateur.
+- **Meilleurs scores :** chaque partie terminée est classée avec celles de sa région et de son
+  mode (le plus d'éléments trouvés, puis le moins d'erreurs, puis le temps le plus court). Les 5
+  meilleures sont gardées dans le `localStorage` (clé `geo-quizz-scores`) : les scores restent
+  sur l'appareil, il n'y a pas de classement partagé. Le bilan donne le rang de la partie
+  (« Nouveau record ! », « 2e meilleur score ») ; la page `scores.html` montre tous les
+  classements, avec la dernière partie en évidence. On y accède par le trophée de la barre du
+  haut, « Meilleurs scores » sur l'écran de départ (téléphone) et dans le bilan.
 
 ### Organisation du code
 
@@ -110,6 +118,7 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
   capitale, forme, localiser…). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)`
   le mode de même rôle à garder en changeant de région.
 - `check()` normalise la saisie et la compare aux réponses du mode ; `poolFor()` donne la série.
+- `addScore()` classe une partie terminée parmi les meilleures de sa région et de son mode.
 - `CAP_TRAPS` et `US_CAP_TRAPS` : les villes souvent prises pour une capitale (Sydney, Istanbul,
   Los Angeles…). Refusées, elles reçoivent un message qui explique sans donner la réponse
   (« Sydney est la plus grande ville d'Australie, pas sa capitale. »). Les tests vérifient

@@ -95,6 +95,33 @@ input:placeholder-shown + .clear,input:disabled + .clear{display:none}
 .end h2{margin:0 0 6px;font-weight:300;font-size:32px;line-height:1.1}
 .end p{margin:0 0 12px;color:var(--mute)}
 .missed{font-size:14px;color:var(--mute);margin:0}
+.end .best{color:var(--sky);font-weight:600}
+/* un lien qui a l'air d'un bouton (vers la page des scores) */
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:rgba(10,37,64,.85);color:var(--ink);text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--sky)}
+.scores-link{min-height:46px;width:46px;padding:0;justify-content:center;color:var(--sky)}   /* icône de trophée */
+.start-scores{display:none}
+/* page des meilleurs scores (scores.html) : une page qui défile, centrée */
+body.page{display:block;height:auto;overflow:visible}
+.page .topbar .brand{display:flex;color:var(--ink);text-decoration:none}
+.page .topbar .btn{margin-left:auto}
+.page main{display:block;max-width:880px;margin:0 auto;padding:28px max(2vw,16px) 48px}
+.page h1{font-weight:300;font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 8px}
+.page .lead{color:var(--mute);margin:0 0 24px}
+.region-scores{margin:0 0 28px}
+.region-scores>h2{font-size:22px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.region-scores h3{font-size:15px;font-weight:600;color:var(--sky);margin:14px 0 4px}
+.scores-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+/* mêmes colonnes dans tous les tableaux : #, trouvés, erreurs, temps, date */
+.scores-table th:nth-child(2){width:36%}.scores-table th:nth-child(3),.scores-table th:nth-child(4){width:18%}
+.scores-table th{font-weight:400;font-size:13px;color:var(--mute);text-align:left;padding:4px 8px}
+.scores-table td{padding:6px 8px;border-top:1px solid var(--line)}
+.scores-table td:first-child,.scores-table th:first-child{width:2em;color:var(--mute)}
+.scores-table tr.last td{background:rgba(143,211,255,.12)}
+.scores-table tr.last td:first-child{color:var(--sky);font-weight:700}
+.region-scores h3:target{color:var(--ink)}
+.empty{color:var(--mute)}
+.page .reset{margin-top:12px;color:var(--mute)}
 .credits{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
 .credits summary{cursor:pointer;color:var(--sky);min-height:24px}
 .credits p{margin:8px 0 0}
@@ -113,7 +140,10 @@ input:placeholder-shown + .clear,input:disabled + .clear{display:none}
   body.on-start .topbar,body.on-start main{display:none}
   body.on-start .start{display:block}
   .topbar{flex-wrap:nowrap;padding:8px 12px;gap:10px}
-  .topbar .brand,.topbar .region,.topbar .seg{display:none}
+  .topbar .brand,.topbar .region,.topbar .seg,.topbar .scores-link{display:none}
+  .start-scores{display:block;margin:16px 0 0}.start-scores a{color:var(--sky)}
+  .page .scores-table th:nth-child(5),.page .scores-table td:nth-child(5){display:none}   /* la date, faute de place */
+  .page .scores-table th:nth-child(2){width:auto}.page .scores-table th:nth-child(3){width:22%}.page .scores-table th:nth-child(4){width:24%}
   .back{display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:28px;line-height:1;color:var(--sky);background:none;border:0}
   .ctx{display:flex;flex-direction:column;flex:1;line-height:1.2}
   .ctx b{font-size:16px}.ctx small{font-size:13px;color:var(--mute)}
