@@ -4,7 +4,8 @@
   "license": "MIT",
   "description": "Quiz de géographie : pays du monde, départements français et États des États-Unis (D3.js)",
   "scripts": {
-    "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-us.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs && node scripts/build-flags.mjs",
+    "build": "node scripts/build-borders.mjs && node scripts/build-departements.mjs && node scripts/build-us.mjs && node scripts/build-data.mjs && node scripts/build-lib.mjs && node scripts/build-flags.mjs && node scripts/build-sw.mjs",
+    "build:icons": "node scripts/build-icons.mjs",
     "serve": "python3 -m http.server 4173 -d public",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"test/unit/*.test.mjs\"",

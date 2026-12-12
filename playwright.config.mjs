@@ -13,7 +13,9 @@ export default defineConfig({
   // une nouvelle tentative en CI : une animation de zoom en retard sous la charge ne doit pas bloquer la publication
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:4173" },
+  // service worker bloqué : sinon chaque test lui ferait télécharger tous les drapeaux. Le test du jeu
+  // hors ligne (pwa.spec.mjs) l'autorise.
+  use: { baseURL: "http://localhost:4173", serviceWorkers: "block" },
   projects: [
     { name: "chrome", use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome", viewport: { width: 1280, height: 860 } } },
     { name: "safari", use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 860 } } },

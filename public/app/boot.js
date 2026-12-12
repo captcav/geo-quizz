@@ -55,3 +55,10 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden){ pause();
 window.__geoQuiz = { state: () => S, current: () => current() };
 window.claude?.hot?.snapshot?.(()=>({...S,elapsed:elapsed()}));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+
+// app installée et jeu hors ligne : le service worker garde les fichiers du jeu sur l'appareil (sw.js).
+// Enregistré une fois la page chargée, pour ne pas ralentir son premier affichage. Certaines pages
+// intégrées (cadre isolé) refusent les service workers : le jeu marche alors sans.
+window.addEventListener("load", () => {
+  try { navigator.serviceWorker?.register("sw.js").catch(() => {}); } catch (e) {}
+});

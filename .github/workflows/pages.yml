@@ -56,6 +56,9 @@ jobs:
       # par le commit les scripts et la feuille de style (dans les pages HTML) et les fichiers de
       # frontières (dans DATASETS de core.js), et on échoue si un fichier local reste sans numéro.
       # (Les polices et les drapeaux ne changent pas : un nouveau fichier prendrait un nouveau nom.)
+      # Le service worker (sw.js) prend aussi le commit comme version : un nouveau sw.js fait
+      # télécharger la nouvelle version aux appareils qui ont gardé le jeu, et la sienne passe du
+      # mode « réseau d'abord » (local) au mode « fichiers gardés d'abord » (en ligne).
       - name: Numéroter les scripts par version
         run: |
           sed -i -E 's#src="([a-z/]+)\.js"#src="\1.js?v=${{ github.sha }}"#; s#href="style\.css"#href="style.css?v=${{ github.sha }}"#' public/*.html
@@ -64,6 +67,8 @@ jobs:
           test "$(grep -o '?v=${{ github.sha }}"' public/index.html | wc -l)" -eq 10
           test "$(grep -o '?v=${{ github.sha }}"' public/scores.html | wc -l)" -eq 4
           test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 3
+          sed -i 's#^const VERSION = "dev";#const VERSION = "${{ github.sha }}";#' public/sw.js
+          grep -q '^const VERSION = "${{ github.sha }}";' public/sw.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public

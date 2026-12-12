@@ -27,6 +27,8 @@ Le dossier `public/` est autonome :
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
 - `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…), dans leurs vraies proportions. Il est **généré** (voir « Fichiers générés »).
 - `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
+- `manifest.webmanifest`, `icons/` et `sw.js` font du jeu une app installable qui marche hors ligne
+  (voir « Installer comme une app »). La liste des fichiers de `sw.js` est **générée**, les icônes aussi.
 
 ## Lancer en local
 
@@ -38,6 +40,36 @@ cd public
 python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
 ```
+
+Le service worker (`sw.js`) s'installe aussi en local. En local, il passe toujours d'abord par le
+réseau : une modification se voit au rechargement, et ce qu'il garde ne sert que sans réseau.
+
+## Installer comme une app
+
+Le jeu s'installe sur l'écran d'accueil d'un téléphone et s'ouvre alors en plein écran, sans la
+barre d'adresse du navigateur, avec le globe pour icône. Il marche ensuite sans réseau.
+
+- **iPhone (Safari)** : bouton Partager, puis « Sur l'écran d'accueil ».
+- **Android (Chrome)** : menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
+- **Ordinateur (Chrome, Edge)** : l'icône d'installation à droite de la barre d'adresse.
+
+Ce qui le permet :
+
+- `manifest.webmanifest` : le nom, les couleurs, l'ouverture en plein écran dans le dossier du jeu
+  (`./`, qui marche aussi bien en local qu'à `/geo-quizz/` sur GitHub Pages) et les icônes.
+- `icons/` : le globe du favicon sur le fond de la page, en 192 et 512 px (Android, ordinateur)
+  et en 180 px pour l'iPhone. Le globe tient dans le disque central qu'Android garde quand il
+  découpe l'icône en rond. Régénérées par `npm run build:icons` si le favicon change.
+- `sw.js`, le service worker : à la première visite, il garde sur l'appareil les pages, les
+  scripts, la police, les frontières (pays, départements, États-Unis), puis les 202 drapeaux,
+  soit environ 3,3 Mo (1,2 Mo transférés, compressés). Le jeu, les drapeaux et les meilleurs
+  scores s'ouvrent alors sans réseau.
+
+**Mises à jour.** En ligne, les fichiers gardés servent d'abord : le jeu démarre tout de suite,
+même sur un mauvais réseau. À chaque ouverture, le navigateur revérifie `sw.js`. La publication y
+met le numéro du commit (voir « Publication »), donc après une publication il a changé : le
+nouveau service worker télécharge la nouvelle version en arrière-plan, dans un nouveau cache, et
+efface l'ancien. La partie ouverte garde sa version ; la nouvelle arrive à l'ouverture suivante.
 
 ## Le quiz
 
@@ -223,6 +255,17 @@ pas de tracé.
 le seul code FIPS et simplifie comme pour les pays : 34 Ko en gzip. Il échoue si une entité
 de la liste n'a pas de tracé.
 
+### Fichiers gardés par le service worker : `public/sw.js`
+
+`node scripts/build-sw.mjs` réécrit, entre les marqueurs `BEGIN fichiers` et `END fichiers` de
+`sw.js`, la liste des fichiers à garder sur l'appareil : `SHELL` (pages, scripts, style, police,
+frontières, icônes, manifeste) et `FLAGS` (les drapeaux). À relancer quand un fichier s'ajoute à
+`public/` ; un test unitaire signale un fichier chargé par une page mais absent de la liste.
+
+Les icônes (`public/icons/`) se régénèrent à part, avec `npm run build:icons` : elles sont
+dessinées par le navigateur de Playwright, dont le rendu varie un peu d'un système à l'autre, et
+la vérification des fichiers générés de la CI les verrait changer.
+
 ### Liste des pays, des départements et des États : `public/data.js`
 
 `node scripts/build-data.mjs` génère la liste à partir de :
@@ -267,6 +310,13 @@ disposition avec clavier ouvert reste à vérifier à la main.
   la disposition (carte puis champ, sans redessin), le clavier refermé et l'absence de défilement horizontal.
   Ils comptent aussi les dessins de la carte : un seul au chargement (et après « Jouer » sur téléphone),
   un nouveau seulement si la largeur change.
+- `test/unit/pwa.test.mjs` et `test/e2e/pwa.spec.mjs` : l'app installable. Le manifeste et les
+  icônes ; la liste de `sw.js` couvre tout ce que chargent les pages ; le jeu, un drapeau et les
+  meilleurs scores s'ouvrent réseau coupé ; et deux publications simulées par un petit serveur
+  de test : la seconde n'est servie qu'à l'ouverture suivante, et l'ancien cache est effacé. Ces
+  deux tests de bout en bout tournent dans Chrome seulement, car Playwright ne coupe le réseau
+  du service worker que dans Chromium. Les autres tests bloquent le service worker
+  (`serviceWorkers: "block"`), qui sinon téléchargerait tous les drapeaux à chaque test.
 
 Les tests e2e servent `public/` sur `localhost:4173`. La page ne charge rien depuis un autre site,
 police comprise (un test le vérifie). La page expose `window.__geoQuiz` (lecture seule : état de la partie
@@ -281,7 +331,9 @@ et de bout en bout, puis publie le dossier `public/` s'ils passent. Si un test �
 n'est publié et la version en ligne reste la précédente. Au moment de publier, les scripts, la feuille de style et
 les frontières sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le navigateur garde les
 fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
-ancien script. Les pull requests sont testées mais pas publiées.
+ancien script. Le service worker reçoit le même commit comme version (`VERSION` dans `sw.js`,
+« dev » dans le dépôt) : c'est ce qui fait télécharger la nouvelle version aux appareils qui ont
+gardé le jeu. Les pull requests sont testées mais pas publiées.
 
 ## Sources et licences
 
