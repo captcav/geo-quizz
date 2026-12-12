@@ -241,7 +241,7 @@ test("meilleurs scores : une partie terminée est classée, le bilan donne son r
 
 test("le trophée de la barre du haut mène aux scores, sans faire passer la barre sur deux lignes en 1000 px", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 700 });
-  await open(page);
+  const errors = await open(page);
   const bar = await page.locator(".topbar").boundingBox();
   const link = page.getByRole("link", { name: "Meilleurs scores" });
   const box = await link.boundingBox();
@@ -249,16 +249,19 @@ test("le trophée de la barre du haut mène aux scores, sans faire passer la bar
   expect(bar.height).toBeLessThan(80);   // une seule ligne
   await link.click();
   await expect(page.locator("h1")).toHaveText("Meilleurs scores");
+  await expect(page.locator(".empty")).toBeVisible();   // la page a fini de s'afficher
+  expect(errors).toEqual([]);                            // sans ancre dans l'adresse, pas d'erreur
 });
 
 test("téléphone : l'écran de départ mène aux meilleurs scores", { tag: "@phone" }, async ({ page }) => {
   await phone(page, 390, 844);
-  await open(page);
+  const errors = await open(page);
   await page.click(".start-scores a");
   await expect(page.locator("h1")).toHaveText("Meilleurs scores");
   await expect(page.locator(".empty")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
 });
 
 test("Indice puis Passer", async ({ page }) => {

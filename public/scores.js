@@ -22,7 +22,8 @@ function render(){
   $("list").innerHTML = sections || `<p class="empty">Aucune partie terminée pour l'instant. Terminez une partie pour la voir ici.</p>`;
   $("reset").hidden = !sections;
   // ancre de la région et du mode de la dernière partie (le lien du bilan) : on y descend
-  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  // (sans ancre, location.hash vaut "" : il faut null, et non cette chaîne vide, pour ne rien faire)
+  const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   target?.scrollIntoView({block:"start"});
 }
 $("reset").onclick = ()=>{ if(confirm("Effacer tous les meilleurs scores de ce navigateur ?")){ localStorage.removeItem(SCORES_KEY); render(); } };
