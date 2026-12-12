@@ -24,7 +24,7 @@ function renderPrompt(){
   if(sub) $("sub").textContent = sub;
   $("form").style.display = M.input==="text" ? "" : "none";
   for(const id of ["answer","hint","skip"]) $(id).disabled = !cur;
-  document.querySelector(".submit").disabled = !cur;
+  $("form").querySelector(".submit").disabled = !cur;   // « Valider » (« Jouer » et « Rejouer » ont aussi la classe .submit)
 }
 function renderScore(){
   const n = S.order.length;

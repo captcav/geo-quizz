@@ -342,6 +342,42 @@ test("téléphone : l'écran de départ choisit la région et le mode, « ‹ »
   expect(await targetIsOnTop(page)).toBe(true);
 });
 
+// Bug vu sur iPhone : après une partie finie, « Jouer » était désactivé (il porte la classe .submit,
+// comme « Valider », que la fin de partie désactive). Deux façons de revenir à l'écran de départ.
+for (const way of ["meilleurs scores puis retour au jeu", "bouton ‹"]) {
+  test(`téléphone : après une partie finie, ${way}, « Jouer » lance l'Afrique`, { tag: "@phone" }, async ({ page }) => {
+    await phone(page, 390, 844);
+    // une partie entamée : la France et l'Allemagne trouvées, reste l'Italie
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("geo-quizz", JSON.stringify({ set: "europe", kind: "pays", order: ["250", "276", "380"], idx: 2, found: ["250", "276"], skipped: [], errors: 0, hint: 0, elapsed: 0 }));
+    });
+    const errors = await open(page);
+    await page.click("#resume");
+    await answer(page, "Italie");
+    await expect(page.locator("#end")).toBeVisible();
+    if (way === "bouton ‹") await page.click("#back");
+    else {
+      await page.click("#to-scores");
+      await expect(page.locator("h1")).toHaveText("Meilleurs scores");
+      await page.click("text=‹ Retour au jeu");
+    }
+    await expect(page.locator("#start")).toBeVisible();
+    await page.click('#start-regions [data-set="africa"]');
+    await expect(page.locator("#play")).toHaveText("Jouer : Afrique, Pays");
+    await expect(page.locator("#play")).toBeEnabled();
+    await page.click("#play");
+    await expect(page.locator("#start")).toBeHidden();
+    await expect(page.locator("#ctx-region")).toHaveText("Afrique");
+    await expect(page.locator("#pill-n")).toHaveText(/^0 \/ \d+$/);
+    await expect(page.locator("#form .submit")).toBeEnabled();      // « Valider » se réactive
+    // la carte est dessinée, un pays en rose (l'ordre est tiré au hasard : il peut s'agir d'une petite île)
+    await expect(page.locator("path.target").first()).toBeAttached();
+    expect(errors).toEqual([]);
+  });
+}
+
 test("aucun défilement horizontal sur téléphone, au départ et dans chaque mode", { tag: "@phone" }, async ({ page }) => {
   await phone(page, 375, 760);
   await open(page);
