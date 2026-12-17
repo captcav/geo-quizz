@@ -4,11 +4,17 @@ Quiz de géographie sur les pays du monde, continent par continent, sur les dép
 et sur les États des États-Unis.
 Une page web statique en D3.js : pas de serveur ni de dépendance externe, rien à installer pour jouer.
 
+**Jouer : https://captcav.github.io/geo-quizz/** — ou scanner ce QR code avec un téléphone, puis
+installer le jeu sur l'écran d'accueil (voir « Installer comme une app »).
+
+<img src="docs/qr-code.svg" width="180" height="180" alt="QR code de https://captcav.github.io/geo-quizz/">
+
 ## Contenu
 
 ```
 public/   le quiz : 5 modes (Pays, Capitales, Formes, Drapeaux, Localiser)
 scripts/  génération des fichiers de public/ marqués « généré » ci-dessous (npm run build)
+docs/     le QR code du README (généré avec segno, en bleu du jeu sur blanc)
 ```
 
 Le dossier `public/` est autonome :
