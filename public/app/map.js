@@ -1,19 +1,24 @@
 // geo-quizz, interface 2/6 : la carte D3 (projection, encarts, couleurs, cadrage) et les calques
 // des modes Formes et Drapeaux.
 // ---------- carte (D3) ----------
-// frontières chargées : pays (toujours), départements et États (à la demande, avec leur région)
-const geoData = {pays:null, dep:null, us:null};
+// frontières chargées : pays (toujours), départements, États et fleuves (à la demande, avec leur région)
+const geoData = {pays:null, dep:null, us:null, riv:null};
 const ready = () => !!geoData.pays && !!geoData[dsOf(S.set)];
 // ce qui est dessiné : {geo, item (élément du quiz, ou null pour le décor), alias, path (son geoPath)}
-let drawn = [], zoom, gRoot, projection, drawnProj = null;
+// drawnProj, drawnDs : projection et jeu de données du dernier dessin (Monde et Fleuves du monde ont
+// la même projection, mais pas la même carte)
+let drawn = [], zoom, gRoot, projection, drawnProj = null, drawnDs = null;
 let drawnW = 0;   // largeur de la carte au dernier dessin : boot.js ne redessine que si elle change
 const countryOf = f => byId.get(countryIdOf(f.id, f.properties.name)) || null;
 const featuresOf = c => drawn.filter(d=>d.item===c && !d.alias);
 const GEO = {area:d3.geoArea, centroid:d3.geoCentroid, distance:d3.geoDistance};
+const isLine = g => g && (g.type==="LineString" || g.type==="MultiLineString");
 // corps principal (sans l'outre-mer ni les îles lointaines), pour la silhouette et le cadrage :
-// {shape, path}, path étant le geoPath avec lequel il est dessiné (encart ou carte principale)
+// {shape, path}, path étant le geoPath avec lequel il est dessiné (encart ou carte principale).
+// Un fleuve est gardé en entier.
 function mainShape(c){
   const ds = featuresOf(c), polys = [];
+  if(ds.length && isLine(ds[0].geo.geometry)) return {shape:ds[0].geo, path:ds[0].path, line:true};
   for(const d of ds){
     const g = d.geo.geometry; if(!g) continue;
     polys.push(...(g.type==="Polygon" ? [g.coordinates] : g.type==="MultiPolygon" ? g.coordinates : []));
@@ -32,7 +37,7 @@ function fill(d){
   if(!c || !S.order.includes(c.id)) return "var(--far)";
   if(S.found.includes(c.id)) return "var(--sky)";
   if(S.skipped.includes(c.id)) return "var(--skip)";
-  return "var(--non)";
+  return c.ds==="riv" ? "var(--river)" : "var(--non)";
 }
 
 // carte d'un jeu à encarts (départements, États-Unis) : la carte principale sur fond de pays voisins,
@@ -71,15 +76,17 @@ function subLayout(ds,W,H){
 }
 function drawMap(){
   if(!ready() || !fig.clientWidth || !fig.clientHeight) return;   // carte cachée (écran de départ sur téléphone)
-  const W = fig.clientWidth, H = fig.clientHeight, ds = dsOf(S.set), dep = ds!=="pays";
+  const W = fig.clientWidth, H = fig.clientHeight, ds = dsOf(S.set), X = DATASETS[ds];
   drawnW = W;
   let path, boxes = [];
-  if(dep) ({path, boxes, drawn} = subLayout(ds,W,H));
+  if(X.insets) ({path, boxes, drawn} = subLayout(ds,W,H));
   else {
     projection = makeProjection(W,H); path = d3.geoPath(projection);
-    drawn = geoData.pays.map(f=>({geo:f, item:countryOf(f), alias:!!ALIAS[f.id], path}));
+    drawn = ds==="pays" ? geoData.pays.map(f=>({geo:f, item:countryOf(f), alias:!!ALIAS[f.id], path}))
+      // fleuves : les pays en décor, les fleuves par-dessus
+      : [...geoData.pays.map(f=>({geo:f, item:null, path})), ...geoData[ds].map(f=>({geo:f, item:byId.get(X.prefix+f.id), path}))];
   }
-  drawnProj = projOf(S.set);
+  drawnProj = projOf(S.set); drawnDs = ds;
   svg.selectAll("*").remove();
   gRoot = svg.append("g");
   gRoot.append("path").attr("class","grat").attr("d",path(d3.geoGraticule().step([DATASETS[ds].grat,DATASETS[ds].grat])()));
@@ -87,19 +94,26 @@ function drawMap(){
   gRoot.selectAll("rect.inset").data(boxes).join("rect").attr("class","inset")
     .attr("x",({box})=>box[0][0]).attr("y",({box})=>box[0][1]).attr("width",({box})=>box[1][0]-box[0][0]).attr("height",({box})=>box[1][1]-box[0][1])
     .on("click",(e,b)=>{ if(b.d) pick(b.d, gRoot.selectAll("path.land").filter(d=>d===b.d).node()); });
-  gRoot.selectAll("path.land").data(drawn).join("path").attr("class",d=>d.item||!dep?"land":"land ctx").attr("d",d=>d.path(d.geo))
-    .on("pointermove",(e,d)=>{
+  // survol d'un élément déjà trouvé ou passé : son nom
+  const tipOn = sel => sel.on("pointermove",(e,d)=>{
       const c = d.item;
       const known = c && (S.found.includes(c.id)||S.skipped.includes(c.id));
       if(!known){ tip.style.opacity=0; return; }
       const [x,y] = d3.pointer(e,fig);
       tip.textContent = tipOf(c); tip.style.left=x+"px"; tip.style.top=y+"px"; tip.style.opacity=1;
     })
-    .on("pointerleave",()=>tip.style.opacity=0)
-    .on("click",(e,d)=>pick(d,e.currentTarget));
-  // les encarts couvrent le décor (pays voisins), les départements passent au-dessus
+    .on("pointerleave",()=>tip.style.opacity=0);
+  const cls = d => !d.item && ds!=="pays" ? "land decor" : isLine(d.geo.geometry) ? "land river" : "land";
+  tipOn(gRoot.selectAll("path.land").data(drawn).join("path").attr("class",cls).attr("d",d=>d.path(d.geo))
+    .on("click",(e,d)=>pick(d,e.currentTarget)));
+  // un fleuve n'a que quelques pixels de large : un trait invisible plus épais reçoit le survol et le clic
+  const rivers = gRoot.selectAll("path.river");
+  tipOn(gRoot.selectAll("path.hit").data(rivers.data()).join("path").attr("class","hit").attr("d",d=>d.path(d.geo))
+    .on("click",(e,d)=>pick(d, rivers.filter(r=>r===d).node())));
+  // les encarts couvrent le décor (pays voisins), les départements passent au-dessus, puis les fleuves
   gRoot.selectAll("rect.inset").raise();
-  gRoot.selectAll("path.land:not(.ctx)").raise();
+  gRoot.selectAll("path.land:not(.decor)").raise();
+  gRoot.selectAll("path.hit").raise();
   zoom = d3.zoom().scaleExtent([1,60]).translateExtent([[-W,-H],[2*W,2*H]])
     .on("zoom",e=>{ gRoot.attr("transform",e.transform); tip.style.opacity=0; gRoot.select("circle.ring").attr("r",d=>ringRadius(d,e.transform.k)); });
   svg.call(zoom).on("dblclick.zoom",null);
@@ -111,7 +125,9 @@ function paintMap(){
   if(!gRoot) return;
   const cur = current(), show = cur && mode().showTarget(S.hint);
   gRoot.selectAll("path.land").attr("fill",fill).classed("target",d=>show && d.item===cur).classed("dot",false);
+  gRoot.selectAll("path.river").style("stroke",fill);   // un fleuve se colore par son trait
   gRoot.selectAll("path.target").raise();
+  gRoot.selectAll("path.hit").raise();
   gRoot.selectAll("circle.ring").remove();
   const main = show && mainShape(cur);
   if(!main) return;
@@ -119,7 +135,7 @@ function paintMap(){
   const [[x0,y0],[x1,y1]] = path.bounds(shape);
   // petit pays, ou archipel étendu fait d'îles minuscules (Kiribati, îles Marshall…) : on l'entoure
   const k = d3.zoomTransform(svg.node()).k;
-  const tiny = Math.max(x1-x0,y1-y0)<14 || path.area(shape)*k*k<RING_AREA;
+  const tiny = Math.max(x1-x0,y1-y0)<14 || (!main.line && path.area(shape)*k*k<RING_AREA);
   gRoot.selectAll("path.target").classed("dot",tiny);
   if(tiny){
     gRoot.append("circle").attr("class","ring").datum(Math.hypot(x1-x0,y1-y0)/2)

@@ -66,7 +66,7 @@ jobs:
           if grep -E 'src="[a-z/]+\.js"|href="style\.css"' public/*.html; then exit 1; fi
           test "$(grep -o '?v=${{ github.sha }}"' public/index.html | wc -l)" -eq 10
           test "$(grep -o '?v=${{ github.sha }}"' public/scores.html | wc -l)" -eq 4
-          test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 3
+          test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 4
           sed -i 's#^const VERSION = "dev";#const VERSION = "${{ github.sha }}";#' public/sw.js
           grep -q '^const VERSION = "${{ github.sha }}";' public/sw.js
       - uses: actions/upload-pages-artifact@v5

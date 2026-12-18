@@ -3,7 +3,7 @@
 function start(){
   save(); tick(); run(); feedback("","info"); $("answer").value="";
   if(!ready()){ render(); loadData(); }
-  else if(drawnProj!==projOf(S.set)) drawMap(); else { render(); focusTarget(); }
+  else if(drawnProj!==projOf(S.set) || drawnDs!==dsOf(S.set)) drawMap(); else { render(); focusTarget(); }
 }
 
 function next(){

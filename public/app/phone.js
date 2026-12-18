@@ -9,7 +9,7 @@ narrow.addEventListener("change", placeFeedback); placeFeedback();
 // la partie, « ‹ » y revient (le chronomètre est alors en pause). Au-dessus, cet écran n'existe pas.
 const onStart = () => narrow.matches && document.body.classList.contains("on-start");
 const shortLabel = set => REGIONS[set].label.replace(/ \(.*\)$/,"");
-const UNITS = {pays:["pays","pays"], dep:["département","départements"], us:["État","États"]};
+const UNITS = {pays:["pays","pays"], dep:["département","départements"], us:["État","États"], riv:["fleuve","fleuves"]};
 let pick0 = null;   // choix en cours sur l'écran de départ : {set, kind}
 let played = false; // une partie a été ouverte depuis le chargement : « Reprendre » la propose même sans réponse
 function renderStart(){

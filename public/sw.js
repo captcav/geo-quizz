@@ -33,6 +33,7 @@ const SHELL = [
   "index.html",
   "lib.js",
   "manifest.webmanifest",
+  "rivers.json",
   "scores.html",
   "scores.js",
   "style.css",

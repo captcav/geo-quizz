@@ -1,7 +1,8 @@
 // geo-quizz : régions, modes de jeu et logique pure du quiz, sans DOM ni D3.
 // Chargé par index.html (window.GeoQuiz, après data.js) et par les tests Node (require).
-// Trois jeux de données : les pays ("pays"), les départements français ("dep") et les États des
-// États-Unis ("us"). Une région désigne l'un d'eux, et chaque mode de jeu appartient à l'un d'eux.
+// Quatre jeux de données : les pays ("pays"), les départements français ("dep"), les États des
+// États-Unis ("us") et les grands fleuves ("riv"). Une région désigne l'un d'eux, et chaque mode de
+// jeu appartient à l'un d'eux.
 (function(root){
 "use strict";
 const DATA = (typeof module==="object" && module.exports) ? require("./data.js") : root.GeoQuizData;
@@ -12,8 +13,11 @@ const C = DATA.countries.map(c=>({...c, ds:"pays"}));
 const D = DATA.departements.map(d=>({...d, id:"D"+d.code, ds:"dep", onMap:true, tiny:false}));
 // Les États des États-Unis : id "U" + code FIPS (U06 Californie), avec D.C. et 5 territoires.
 const U = DATA.usStates.map(s=>({...s, id:"U"+s.code, ds:"us", onMap:true, tiny:false}));
-const ITEMS = {pays: C, dep: D, us: U};
-const byId = new Map([...C,...D,...U].map(c=>[c.id,c]));
+// Les grands fleuves : id "R" + code (Rdanube), tracés en lignes. countries : codes ISO des
+// principaux pays traversés, mouth : où il se jette (pour l'indice et le survol).
+const R = DATA.rivers.map(r=>({...r, id:"R"+r.code, ds:"riv", onMap:true, tiny:false}));
+const ITEMS = {pays: C, dep: D, us: U, riv: R};
+const byId = new Map([...C,...D,...U,...R].map(c=>[c.id,c]));
 // Les fichiers de frontières et l'outre-mer de chaque jeu de données. prefix : ajouté à l'id du
 // tracé pour retrouver l'élément. insets : encarts dessinés à côté de la carte principale, sur le
 // côté side ; chaque encart réunit un ou plusieurs éléments et prend une place proportionnelle à w.
@@ -23,6 +27,8 @@ const DATASETS = {
          side:"left", insets:[["971"],["972"],["973"],["974"],["976"]].map(ids=>({ids, w:1}))},
   us:   {file:"us-states.json", object:"states", prefix:"U", grat:5,
          side:"bottom", insets:[["02",1.8],["15",1.3],["72",1],["78",.6],["66",.6],["69",.6],["60",.6]].map(([id,w])=>({ids:[id], w}))},
+  // les fleuves : des lignes, dessinées sur le fond des pays
+  riv:  {file:"rivers.json", object:"rivers", prefix:"R", grat:10},
 };
 for(const k in DATASETS){ const X = DATASETS[k]; for(const b of X.insets||[]) b.ids = b.ids.map(code=>X.prefix+code); }
 // éléments dessinés en encart, par jeu de données
@@ -63,6 +69,8 @@ const REGIONS = {
              proj: merc(2.5, [[-4.8,48.4],[2.5,51.1],[8.2,49],[7.6,43.7],[9.6,41.4],[3.1,42.4],[-1.8,43.4]])},
   usa:      {label:"États-Unis (États)", ds:"us", has: () => true,
              proj: merc(-96, [[-124.7,48.4],[-95,49.4],[-67,44.8],[-80,25],[-97.4,25.9],[-117,32.5]])},
+  // les grands fleuves, sur la carte du monde
+  rworld:   {label:"Fleuves du monde", ds:"riv", has: () => true, projOf:"world"},
 };
 const regionOf = set => REGIONS[set] || REGIONS.europe;
 const dsOf = set => regionOf(set).ds || "pays";
@@ -84,6 +92,7 @@ const depAny = new Map([...depNames,...depNums]);   // mode Nom : le nom ou le n
 const prefs = table(D, d=>[d.cap,...d.capAlt]);
 const usNames = table(U, s=>[s.name,...s.alt]);
 const usCaps = table(U, s=>[s.cap,...s.capAlt]);
+const rivNames = table(R, r=>[r.name,...r.alt]);
 function lev(a,b){
   const d = Array.from({length:a.length+1},(_,i)=>[i]);
   for(let j=1;j<=b.length;j++) d[0][j]=j;
@@ -350,9 +359,47 @@ const US_MODES = {
     other: o => `Non, ça c'est ${o.name}.`,
     hints: [() => "la carte se rapproche de sa région", () => "il clignote en rose sur la carte"] },
 };
-const MODES_OF = {pays: MODES, dep: DEP_MODES, us: US_MODES};
-const ALL_MODES = {...MODES, ...DEP_MODES, ...US_MODES};
-const LOOKUP = { names, caps, depNames, depNums, depAny, prefs, usNames, usCaps };
+// Les grands fleuves : dessinés en lignes ; pas de forme (un trait seul ne se reconnaît pas).
+// L'indice nomme les pays traversés, sauf ceux qui portent le nom du fleuve (Niger, Congo, Sénégal).
+const countryName = iso => C.find(c=>c.iso===iso).name;
+function crossed(r){
+  const same = r.countries.filter(iso=>norm(countryName(iso)).includes(norm(r.name)));
+  const list = r.countries.filter(iso=>!same.includes(iso)).map(countryName);
+  if(same.length) list.push(same.length>1 ? "deux pays qui portent son nom" : "un pays qui porte son nom");
+  return `${r.countries.length>1?"pays traversés":"pays traversé"} : ${list.join(", ")}`;
+}
+const askRiver = {
+  ds: "riv", view: "map", keep: () => true, input: "text",
+  showTarget: () => true, zoomToTarget: () => true, minZoom: 1,
+  placeholder: "Nom du fleuve",
+  answers: r => [r.name, ...r.alt], lookup: "rivNames", wrongType: null, wrongTable: "rivNames",
+  sub: () => null,
+  ok: r => `Oui, c'est ${r.name}`,
+  other: o => `Non, ce n'est pas ${o.name}.`,
+  empty: "Tapez un nom de fleuve.",
+  reveal: r => r.name,
+  hints: [crossed, r => `embouchure : ${r.mouth}, son nom commence par « ${r.name.slice(0, r.name.length>3 ? 2 : 1)} »`],   // Pô, Ob, Don : une lettre
+  foundLabel: "fleuves trouvés",
+  missed: r => r.name,
+};
+const RIV_MODES = {
+  rnom: { ...askRiver, label: "Nom", role: "name",
+    title: "Quel est ce fleuve ?",
+    lead: "Un fleuve s'allume en rose : tapez son nom. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: (r,i,n) => `Fleuve ${i} sur ${n}` },
+  rwhere: { ...askRiver, label: "Localiser", role: "where", input: "click",
+    showTarget: h => h>=2, zoomToTarget: h => h>=1, minZoom: 2,
+    title: "Où est ce fleuve ?",
+    lead: "Un nom de fleuve s'affiche : cliquez sur ce fleuve sur la carte. Bonne réponse, on passe au suivant ; sinon, réessayez.",
+    prompt: r => r.name,
+    sub: (r,i,n) => `Cliquez sur ce fleuve sur la carte (${i} sur ${n})`,
+    ok: r => `Oui, c'est bien ${r.name}`,
+    other: o => `Non, ça c'est ${o.name}.`,
+    hints: [() => "la carte se rapproche de sa région", () => "le fleuve clignote en rose sur la carte"] },
+};
+const MODES_OF = {pays: MODES, dep: DEP_MODES, us: US_MODES, riv: RIV_MODES};
+const ALL_MODES = {...MODES, ...DEP_MODES, ...US_MODES, ...RIV_MODES};
+const LOOKUP = { names, caps, depNames, depNums, depAny, prefs, usNames, usCaps, rivNames };
 const modeOf = kind => ALL_MODES[kind] || MODES.pays;
 // les modes proposés dans une région, et le mode à garder quand on change de région
 const modesOf = set => MODES_OF[dsOf(set)];
@@ -363,7 +410,8 @@ const kindFor = (set, kind) => {
   return Object.keys(modes).find(k=>modes[k].role===M.role) || Object.keys(modes)[0];
 };
 // texte du survol d'un élément déjà trouvé
-const tipOf = c => c.ds==="dep" ? `${c.code} ${c.name} · ${c.cap}` : `${c.name}${c.ds==="us"?terr(c):""} · ${c.cap}`;
+const tipOf = c => c.ds==="dep" ? `${c.code} ${c.name} · ${c.cap}` : c.ds==="riv" ? `${c.name} · se jette dans ${c.mouth}`
+  : `${c.name}${c.ds==="us"?terr(c):""} · ${c.cap}`;
 
 // Résultat : "empty", "ok", "typo" (acceptée avec une faute), "other" (réponse exacte d'un autre pays),
 // "country" (nom de pays alors que le mode attend autre chose), "trap" (ville souvent prise pour
@@ -436,6 +484,6 @@ function addScore(table, set, kind, entry){
 function fmtT(ms){ const t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=String(t%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s}` : `${m}:${s}`; }
 
 const TINY = C.filter(c=>c.tiny).map(c=>c.id);
-const api = {C,D,U,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,norm,lev,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT,SCORES_KEY,SCORES_MAX,scoreKey,addScore};
+const api = {C,D,U,R,byId,ALIAS,BY_NAME,REGIONS,DATASETS,MODES,DEP_MODES,US_MODES,RIV_MODES,ALL_MODES,INSETS,isInset,TINY,names,caps,depNames,depNums,prefs,usNames,usCaps,rivNames,norm,lev,check,otherOf,trapOf,poolFor,projOf,dsOf,modesOf,modeOf,kindFor,tipOf,cropFor,countryIdOf,mainPolygons,fmtT,SCORES_KEY,SCORES_MAX,scoreKey,addScore};
 if(typeof module==="object" && module.exports) module.exports = api; else root.GeoQuiz = api;
 })(typeof globalThis!=="undefined" ? globalThis : this);

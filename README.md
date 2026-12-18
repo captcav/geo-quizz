@@ -1,7 +1,7 @@
 # geo-quizz
 
-Quiz de géographie sur les pays du monde, continent par continent, sur les départements français
-et sur les États des États-Unis.
+Quiz de géographie sur les pays du monde, continent par continent, sur les départements français,
+sur les États des États-Unis et sur les grands fleuves du monde.
 Une page web statique en D3.js : pas de serveur ni de dépendance externe, rien à installer pour jouer.
 
 **Jouer : https://captcav.github.io/geo-quizz/** — ou scanner ce QR code avec un téléphone, puis
@@ -23,13 +23,14 @@ Le dossier `public/` est autonome :
   l'interface en six scripts (partie, carte D3, panneau, téléphone, actions, démarrage).
 - `fonts/` contient la police Hanken Grotesk.
 - `scores.html` et `scores.js` : la page des meilleurs scores.
-- `data.js` contient la liste des pays (noms, capitales, continents…), celle des départements et celle des États des États-Unis. Il est **généré** :
+- `data.js` contient la liste des pays (noms, capitales, continents…), celle des départements, celle des États des États-Unis et celle des fleuves. Il est **généré** :
   ne pas le modifier à la main (voir « Données des pays »).
 - `core.js` contient la logique pure (régions, vérification des réponses, séries, découpage
   des silhouettes), sans DOM : il est chargé par la page et par les tests.
 - `countries.json` contient les frontières des pays (TopoJSON). Il est **généré** (voir « Fichiers générés »).
 - `departements.json` contient celles des départements, chargées seulement si l'on choisit la France. Il est **généré**.
 - `us-states.json` contient celles des États-Unis, chargées seulement si l'on choisit les États-Unis. Il est **généré**.
+- `rivers.json` contient les tracés des fleuves, chargés seulement si l'on choisit « Fleuves du monde ». Il est **généré**.
 - `lib.js` contient la partie de D3 et de topojson-client dont la page se sert. Il est **généré**.
 - `public/flags/` contient les drapeaux, un SVG par code ISO alpha-2 (`FR.svg`, `DE.svg`…), dans leurs vraies proportions. Il est **généré** (voir « Fichiers générés »).
 - `public/licenses/` contient les licences des données redistribuées (frontières, drapeaux, liste des pays).
@@ -67,8 +68,8 @@ Ce qui le permet :
   et en 180 px pour l'iPhone. Le globe tient dans le disque central qu'Android garde quand il
   découpe l'icône en rond. Régénérées par `npm run build:icons` si le favicon change.
 - `sw.js`, le service worker : à la première visite, il garde sur l'appareil les pages, les
-  scripts, la police, les frontières (pays, départements, États-Unis), puis les 202 drapeaux,
-  soit environ 3,3 Mo (1,2 Mo transférés, compressés). Le jeu, les drapeaux et les meilleurs
+  scripts, la police, les frontières (pays, départements, États-Unis), les fleuves, puis les 202
+  drapeaux, soit environ 3,4 Mo (1,2 Mo transférés, compressés). Le jeu, les drapeaux et les meilleurs
   scores s'ouvrent alors sans réseau.
 
 **Mises à jour.** En ligne, les fichiers gardés servent d'abord : le jeu démarre tout de suite,
@@ -108,6 +109,15 @@ Carolina). 56 entités sont jouées : les 50 États, Washington D.C. et les 5 te
 L'Alaska, Hawaï et les territoires sont dessinés en encarts sous la carte ; un encart se clique
 en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 
+Avec la région **Fleuves du monde**, les modes sont Nom (le fleuve en rose, on tape son nom) et
+Localiser (on clique le fleuve). 46 grands fleuves de tous les continents sont joués, sur la
+carte du monde : un seul jeu, sans région par continent. Les fleuves sont tracés en lignes sur
+le fond des pays. Un fleuve n'a que quelques pixels de large : en mode Localiser, un trait invisible
+de 16 px le long du fleuve reçoit le clic. Les noms anglais ou locaux sont acceptés (Rhein, Yangtze,
+fleuve Jaune). Le 1er indice donne les pays traversés (sans nommer ceux qui portent le nom du fleuve :
+Niger, Congo, Sénégal), le 2e l'embouchure et les premières lettres. Le Saint-Laurent n'est pas
+joué : Natural Earth n'en trace qu'un court tronçon.
+
 - **Régions :** Europe (47 pays), Union européenne (27), Afrique (55), Asie (49), Amérique
   du Nord avec l'Amérique centrale et les Caraïbes (25), Amérique du Sud (13), Océanie (14)
   et Monde (201). Chaque région est une carte plate (Mercator) centrée sur elle ;
@@ -144,13 +154,16 @@ en entier en mode Localiser, car Guam ou les Samoa n'y font que quelques pixels.
 - `D` : le tableau des départements, lu dans `data.js` (id `D` + code officiel : `D33`, `D2A`,
   `D971`). La préfecture y tient lieu de capitale.
 - `U` : le tableau des États-Unis, lu dans `data.js` (id `U` + code FIPS : `U06` Californie).
+- `R` : le tableau des fleuves, lu dans `data.js` (id `R` + code : `Rdanube`), avec les
+  principaux pays traversés (codes ISO) et l'embouchure, pour les indices.
 - `DATASETS` : pour chaque jeu de données, son fichier de frontières et ses encarts (côté de la
   carte, éléments, place de chacun).
 - `REGIONS` : les régions du menu, avec leur jeu de données (`ds` : `"pays"` par défaut, `"dep"`
-  pour la France, `"us"` pour les États-Unis), leur filtre (`has`) et leur projection.
+  pour la France, `"us"` pour les États-Unis, `"riv"` pour les fleuves), leur filtre (`has`) et
+  leur projection (ou `projOf`, la région dont elle reprend la projection).
 - `mainPolygons()` : le corps principal d'un pays, pour la silhouette et le cadrage (retire
   l'outre-mer, les Canaries, Hawaï, les Galápagos, le Svalbard…).
-- `MODES`, `DEP_MODES` et `US_MODES` : les modes de jeu de chaque jeu de données. Chaque mode
+- `MODES`, `DEP_MODES`, `US_MODES` et `RIV_MODES` : les modes de jeu de chaque jeu de données. Chaque mode
   déclare tout ce qui le distingue : textes, vue (`map`, `shape` ou `flag`), éléments gardés
   (`keep`), réponses acceptées, messages, indices, réponse révélée, et son rôle (`role` : nom,
   capitale, forme, localiser…). `modesOf(set)` donne les modes d'une région, `kindFor(set, kind)`
@@ -188,9 +201,13 @@ Le clavier se referme après chaque réponse et la page remonte pour montrer tou
 
 - `S` : l'état de la partie, enregistré dans le `localStorage` (champ de version `v`).
 - `renderModeButtons()`, `renderPrompt()`, `renderScore()`, `renderEnd()` : le panneau.
-- `loadData()` charge les frontières qui manquent pour la région (départements et États-Unis à
-  la demande) ; `drawMap()` dessine la carte, et pour la France et les États-Unis la carte
-  principale sur fond de pays voisins avec les encarts de `DATASETS` (`subLayout()`).
+- `loadData()` charge les frontières qui manquent pour la région (départements, États-Unis et
+  fleuves à la demande) ; `drawMap()` dessine la carte, et pour la France et les États-Unis la carte
+  principale sur fond de pays voisins avec les encarts de `DATASETS` (`subLayout()`). Les pays de
+  fond ont la classe `decor`. Les fleuves (`path.river`) sont des lignes colorées par leur trait,
+  sous un trait invisible plus épais (`path.hit`) qui reçoit le survol et le clic. La carte est
+  redessinée quand la projection ou le jeu de données change (Monde et Fleuves du monde ont la
+  même projection).
 - `renderView()` : le seul aiguillage d'affichage. La carte reste dessous ; le calque de la
   silhouette ou du drapeau la couvre selon la vue du mode.
 - `submit()`, `hint()`, `skip()`, `next()` : les actions du joueur.
@@ -261,6 +278,18 @@ pas de tracé.
 le seul code FIPS et simplifie comme pour les pays : 34 Ko en gzip. Il échoue si une entité
 de la liste n'a pas de tracé.
 
+### Fleuves : `public/rivers.json`
+
+`node scripts/build-rivers.mjs` part de `ne_10m_rivers_lake_centerlines` de
+[Natural Earth](https://github.com/nvkelso/natural-earth-vector) (domaine public), figé à un commit
+et contrôlé par son empreinte SHA-256, téléchargé une fois puis gardé dans `node_modules/.cache/`.
+Un fleuve y change souvent de nom en chemin (le Yangzi est d'abord la Tuotuo, la Tongtian, la
+Jinsha…) : `scripts/data/rivers.mjs` liste pour chacun les tronçons qui le forment, avec leur
+numéro quand un nom sert à deux cours d'eau (deux Colorado, deux Mackenzie) ou les lignes gardées
+quand un tronçon contient un affluent (le Paraná et le Paraguay). Le script réunit les tronçons,
+simplifie, et échoue si un tronçon manque : 41 Ko en gzip. Les tests vérifient qu'un point connu de
+chaque fleuve tombe dans son tracé.
+
 ### Fichiers gardés par le service worker : `public/sw.js`
 
 `node scripts/build-sw.mjs` réécrit, entre les marqueurs `BEGIN fichiers` et `END fichiers` de
@@ -285,7 +314,9 @@ la vérification des fichiers générés de la CI les verrait changer.
 - `scripts/data/departements.mjs`, saisi à la main : code, nom, préfecture et variantes
   acceptées de chaque département ;
 - `scripts/data/us-states.mjs`, saisi à la main : code FIPS, nom français, capitale, noms
-  anglais et variantes acceptées de chaque État ou territoire.
+  anglais et variantes acceptées de chaque État ou territoire ;
+- `scripts/data/rivers.mjs`, saisi à la main : nom français et noms acceptés,
+  principaux pays traversés et embouchure de chaque fleuve (ses tronçons ne servent qu'aux tracés).
 
 Le script échoue s'il manque une capitale. Pour corriger un nom ou une capitale, modifier
 `scripts/data/fr.mjs` puis relancer le script.
@@ -309,8 +340,8 @@ disposition avec clavier ouvert reste à vérifier à la main.
 
 - `test/unit/` : vérification des réponses (`check`, `norm`, `lev`), table des modes, cohérence des données
   (noms, alias, drapeaux, nombre de pays par région) et silhouettes calculées sur les vraies
-  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements et les États-Unis ont leurs propres tests (`departements.test.mjs`, `us.test.mjs`) : réponses acceptées, modes, tracés.
-- `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions, avec les départements et les États-Unis (encarts compris). Les tests vérifient que le pays à
+  frontières (Chypre entière, outre-mer retiré, Russie avec Kaliningrad…). Les départements, les États-Unis et les fleuves ont leurs propres tests (`departements.test.mjs`, `us.test.mjs`, `rivers.test.mjs`) : réponses acceptées, modes, tracés (et pour les fleuves, des indices qui ne donnent pas la réponse).
+- `test/e2e/` : joue une partie dans chacun des 5 modes, dans plusieurs régions, avec les départements, les États-Unis (encarts compris) et les fleuves. Les tests vérifient que le pays à
   deviner est visible au premier plan, testent les messages, l'indice et « Passer », la reprise
   après rechargement, une partie complète jusqu'au bilan, et sur téléphone l'écran de départ,
   la disposition (carte puis champ, sans redessin), le clavier refermé et l'absence de défilement horizontal.
@@ -357,6 +388,8 @@ Les textes des licences des fichiers redistribués sont dans `public/licenses/`,
 - États-Unis : tracés du [Census Bureau](https://www.census.gov/geographies/mapping-files.html)
   (domaine public) via [us-atlas 3.0.1](https://github.com/topojson/us-atlas) (ISC), simplifiés
   par le projet. Noms français et capitales saisis par le projet.
+- Fleuves : tracés de [Natural Earth](https://www.naturalearthdata.com/) 1:10m (domaine public),
+  assemblés et simplifiés par le projet. Noms, pays traversés et embouchures saisis par le projet.
 - Liste des pays (`public/data.js`) : dérivée de
   [world-countries 5.1.0](https://github.com/mledoze/countries), sous licence
   [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ; `data.js` est donc lui aussi

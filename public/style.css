@@ -14,7 +14,7 @@
    COLOUR deep sea #0a2540 in both themes, sky #8fd3ff found, pink #ff5c8a target, amber #ffb36b skipped
    TYPE Hanken Grotesk 300 very large + Hanken Grotesk
    LAYOUT laptop: map 2/3 left, question panel right; phone: map then answer box */
-:root{color-scheme:dark;--bg:#0a2540;--sea:#0d2c4c;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--non:#3f6488;--far:#16395d;--pink:#ff5c8a;--skip:#ffb36b;--ok:#7ee0a3;--line:rgba(143,211,255,.22)}
+:root{color-scheme:dark;--bg:#0a2540;--sea:#0d2c4c;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--non:#3f6488;--far:#16395d;--pink:#ff5c8a;--skip:#ffb36b;--ok:#7ee0a3;--line:rgba(143,211,255,.22);--river:#4f86bd}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 /* une page d'application : barre du haut, puis la carte et le panneau sur toute la hauteur de l'écran, sans défilement */
@@ -41,7 +41,15 @@ h1{font-weight:300;font-size:clamp(26px,2.4vw,34px);line-height:1.1;letter-spaci
 .pick .land:hover{fill-opacity:.8}
 .miss{fill:#fff!important}
 @keyframes pulse{50%{fill-opacity:.55}}
-.ctx{fill:var(--far);pointer-events:none}
+.decor{fill:var(--far);pointer-events:none}
+/* fleuves : un trait coloré (sa couleur vient de paintMap), et un trait invisible plus épais pour le clic */
+.river{fill:none!important;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.river{transition:stroke .3s}
+.river.target{stroke:var(--pink)!important;stroke-width:4;animation-name:pulse-line}
+@keyframes pulse-line{50%{stroke-opacity:.55}}
+.river.miss{stroke:#fff!important}
+.hit{fill:none;stroke:transparent;stroke-width:16;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:stroke}
+.pick .hit{cursor:pointer}
 .inset{fill:var(--sea);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
 .grat{fill:none;stroke:var(--line);stroke-width:.5;vector-effect:non-scaling-stroke}
 .ring{fill:none;stroke:var(--pink);stroke-width:2;vector-effect:non-scaling-stroke}

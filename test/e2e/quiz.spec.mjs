@@ -504,7 +504,8 @@ test("le menu Région liste les continents avec leur nombre de pays", async ({ p
   await open(page);
   const opts = await page.locator("#region option").allTextContents();
   expect(opts).toEqual(["Europe (47)", "Union européenne (27)", "Afrique (55)", "Asie (49)",
-    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)", "États-Unis (États) (56)"]);
+    "Amérique du Nord (25)", "Amérique du Sud (13)", "Océanie (14)", "Monde (201)", "France (départements) (101)", "États-Unis (États) (56)",
+    "Fleuves du monde (46)"]);
 });
 
 test("passer en Afrique : nouvelle partie, carte de l'Afrique, pays visible", async ({ page }) => {
@@ -725,4 +726,114 @@ test("États-Unis : la forme du Texas, puis retour en France avec le mode Formes
   await page.selectOption("#region", "france");
   await expect(page.locator("#kind-dshape")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#s-left")).toHaveText("101");
+});
+
+// Un point de la carte où le clic atteint ce fleuve : son trait de clic (path.hit), invisible et plus
+// épais que le fleuve, est au premier plan. Coordonnées entières : dans WebKit, un clic à une position
+// fractionnaire n'atteint pas toujours l'élément que elementFromPoint y trouve.
+async function pointOnRiver(page, id) {
+  const p = await page.evaluate(id => {
+    const f = document.getElementById("fig").getBoundingClientRect();
+    for (let x = Math.round(f.left) + 4; x < f.right; x += 4)
+      for (let y = Math.round(f.top) + 4; y < Math.min(f.bottom, innerHeight); y += 4) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.classList.contains("hit") && el.__data__?.item?.id === id) return { x, y };
+      }
+    return null;
+  }, id);
+  expect(p, `fleuve ${id} introuvable à l'écran`).not.toBeNull();
+  return p;
+}
+// le fleuve en rose est-il dessiné, et dans la carte ?
+async function riverShown(page) {
+  const t = page.locator("path.river.target");
+  await expect(t).toHaveCount(1);
+  const r = await t.boundingBox(), f = await page.locator("#fig").boundingBox();
+  return r.width + r.height > 20 && r.x < f.x + f.width && r.x + r.width > f.x && r.y < f.y + f.height && r.y + r.height > f.y;
+}
+
+test("passer aux fleuves : modes Nom et Localiser, carte des pays en décor, fleuve en rose", async ({ page }) => {
+  const errors = await open(page);
+  await page.click("#kind-cap");
+  await page.selectOption("#region", "rworld");
+  await expect(page.locator("#kinds button")).toHaveText(["Nom", "Localiser"]);
+  await expect(page.locator("#kind-rnom")).toHaveAttribute("aria-pressed", "true");   // Capitales → Nom
+  await expect(page.locator("#s-left")).toHaveText("46");
+  await expect(page.locator("#title")).toHaveText("Quel est ce fleuve ?");
+  await expect(page.locator("path.river")).toHaveCount(46);
+  await expect(page.locator("path.decor").first()).toBeVisible();   // les pays, en décor
+  expect(await riverShown(page)).toBe(true);
+  const r = await current(page);
+  await answer(page, r.alt[0] || r.name);
+  await expect(page.locator("#s-found")).toHaveText("1");
+  expect(errors).toEqual([]);
+});
+
+test("fleuves : même projection que le Monde, la carte est redessinée avec les fleuves", async ({ page }) => {
+  await seed(page, { set: "world", kind: "pays", order: ["818", "566"] });
+  await open(page);
+  await expect(page.locator("path.river")).toHaveCount(0);
+  await page.selectOption("#region", "rworld");
+  await expect(page.locator("path.river")).toHaveCount(46);
+  await expect(page.locator("#s-left")).toHaveText("46");
+  await page.selectOption("#region", "world");
+  await expect(page.locator("path.river")).toHaveCount(0);
+});
+
+test("fleuves, mode Nom : indices, nom local, Passer", async ({ page }) => {
+  await seed(page, { set: "rworld", kind: "rnom", order: ["Rrhin", "Rpo", "Rseine"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Fleuve 1 sur 3");
+  await answer(page, "Danube");
+  await expect(page.locator("#fb")).toHaveText("Non, ce n'est pas Danube. Réessayez.");
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : pays traversés : Suisse, Liechtenstein, Autriche, Allemagne, France, Pays-Bas.");
+  await answer(page, "Rhein");
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est Rhin !");
+  await page.click("#hint");
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : embouchure : la mer Adriatique, son nom commence par « P ».");
+  await page.click("#skip");
+  await expect(page.locator("#fb")).toHaveText("C'était Pô.");
+  await expect(page.locator("#s-found")).toHaveText("1");
+  expect(await riverShown(page)).toBe(true);
+});
+
+test("fleuves, mode Localiser : un clic près du trait suffit, le 2e indice montre le fleuve", async ({ page }) => {
+  await seed(page, { set: "rworld", kind: "rwhere", order: ["Rloire", "Rdanube", "Rvolga"] });
+  await open(page);
+  await expect(page.locator("#prompt")).toHaveText("Loire");
+  await expect(page.locator("#form")).toBeHidden();
+  await expect(page.locator("path.target")).toHaveCount(0);
+  const seine = await pointOnRiver(page, "Rseine");
+  await page.mouse.click(seine.x, seine.y);
+  await expect(page.locator("#fb")).toHaveText("Non, ça c'est Seine. Réessayez.");
+  const loire = await pointOnRiver(page, "Rloire");
+  await page.mouse.click(loire.x, loire.y);
+  await expect(page.locator("#fb")).toHaveText("Oui, c'est bien Loire !");
+  await page.click("#hint");
+  await page.click("#hint");
+  await expect(page.locator("#fb")).toHaveText("Indice : le fleuve clignote en rose sur la carte.");
+  expect(await riverShown(page)).toBe(true);
+  await page.waitForTimeout(900);   // fin du zoom vers le fleuve
+  const danube = await pointOnRiver(page, "Rdanube");
+  await page.mouse.click(danube.x, danube.y);
+  await expect(page.locator("#s-found")).toHaveText("2");
+  // survol d'un fleuve trouvé : son nom et son embouchure (après le retour à la vue d'ensemble ; la
+  // partie continue, sinon le bilan couvrirait le bas de la carte)
+  await page.waitForTimeout(900);
+  const l2 = await pointOnRiver(page, "Rloire");
+  await page.mouse.move(l2.x, l2.y, { steps: 4 });
+  await expect(page.locator("#tip")).toHaveText("Loire · se jette dans l'océan Atlantique");
+});
+
+test("téléphone : les fleuves sur l'écran de départ", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 390, 844);
+  await open(page);
+  await page.click('#start-regions [data-set="rworld"]');
+  await expect(page.locator('#start-regions [data-set="rworld"]')).toContainText("46 fleuves");
+  await expect(page.locator("#start-kinds button")).toHaveText(["Nom", "Localiser"]);
+  await page.click("#play");
+  await expect(page.locator("path.river").first()).toBeAttached();
+  expect(await riverShown(page)).toBe(true);
 });
