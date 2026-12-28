@@ -133,6 +133,7 @@ body.page{display:block;height:auto;overflow:visible}
 .page .reset{margin-top:12px;color:var(--mute)}
 .credits{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
 .credits summary{cursor:pointer;color:var(--sky);min-height:24px}
+.credits .version{display:block;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
 .credits p{margin:8px 0 0}
 .credits a{color:var(--sky)}
 /* éléments propres au téléphone : écran de départ, barre de jeu (retour, contexte, score) */

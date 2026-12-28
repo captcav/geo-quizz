@@ -445,6 +445,19 @@ test("téléphone : Indice n'ouvre pas le clavier, et ne le ferme pas si le joue
   await expect(page.locator("#answer")).toHaveValue("Fra");        // avec ce qui était tapé
 });
 
+test("le numéro de version s'affiche, sur ordinateur comme sur l'écran de départ du téléphone", async ({ page }) => {
+  await open(page);
+  const version = page.locator("aside .credits summary .version");
+  await expect(version).toHaveText("version dev");                  // la publication y met la date et le commit
+  await expect(version).toBeVisible();
+  await phone(page, 390, 844);
+  await page.reload();
+  const start = page.locator("#start .credits summary .version");
+  await expect(start).toBeVisible();
+  const box = await start.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
 // Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle
 // peut tomber ailleurs, comme pour la France avec l'outre-mer). On préfère un point bien à
 // l'intérieur, entouré du même pays à 3 px : sur une côte, WebKit arrondit les coordonnées du clic

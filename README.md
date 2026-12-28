@@ -370,7 +370,10 @@ les frontières sont appelés avec le commit en suffixe (`core.js?v=<sha>`) : le
 fichiers 10 minutes en cache, et sans ce suffixe une nouvelle page pourrait tourner avec un
 ancien script. Le service worker reçoit le même commit comme version (`VERSION` dans `sw.js`,
 « dev » dans le dépôt) : c'est ce qui fait télécharger la nouvelle version aux appareils qui ont
-gardé le jeu. Les pull requests sont testées mais pas publiées.
+gardé le jeu. La version publiée s'affiche sous « Règles, sources et licences » (sur
+téléphone, en bas de l'écran de départ) : la date du commit et son début, par exemple
+« version du 28/12/2026 · 4770963 », « version dev » en local. On voit ainsi si un appareil a
+déjà reçu la dernière publication. Les pull requests sont testées mais pas publiées.
 
 ## Sources et licences
 

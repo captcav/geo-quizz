@@ -69,6 +69,13 @@ jobs:
           test "$(grep -o '?v=${{ github.sha }}"' public/core.js | wc -l)" -eq 4
           sed -i 's#^const VERSION = "dev";#const VERSION = "${{ github.sha }}";#' public/sw.js
           grep -q '^const VERSION = "${{ github.sha }}";' public/sw.js
+      # Le numéro de version affiché (sous « Règles, sources et licences ») : la date du
+      # commit et son début, ceux de git log, pour savoir sur un téléphone quelle version tourne.
+      - name: Afficher la version
+        run: |
+          V="version du $(TZ=Europe/Paris git log -1 --format=%cd --date=format-local:%d/%m/%Y) · ${GITHUB_SHA::7}"
+          sed -i "s#<span class=\"version\">version dev</span>#<span class=\"version\">$V</span>#" public/index.html
+          grep -qF "<span class=\"version\">$V</span>" public/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
