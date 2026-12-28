@@ -19,6 +19,8 @@ function next(){
 // la croix vide le champ et y laisse le curseur (sur téléphone, le clavier reste ouvert)
 $("clear").addEventListener("pointerdown", e => e.preventDefault());   // le champ ne perd pas le focus
 $("clear").onclick = () => { $("answer").value = ""; $("answer").focus({preventScroll:true}); };
+// de même, appuyer sur Indice ne retire pas le curseur du champ (le clavier ne se ferme pas pour se rouvrir)
+$("hint").addEventListener("pointerdown", e => e.preventDefault());
 
 function submit(e){
   e.preventDefault();
@@ -62,7 +64,9 @@ function hint(){
   feedback(`Indice : ${M.hints[S.hint-1](cur)}.`,"info");
   // l'indice peut montrer le pays ou rapprocher la carte (mode Localiser)
   if(before[0]!==M.showTarget(S.hint) || before[1]!==M.zoomToTarget(S.hint)){ renderView(); focusTarget(); }
-  if(M.input==="text") $("answer").focus({preventScroll:true});
+  // sur ordinateur, le curseur revient dans le champ ; sur téléphone, le clavier reste comme il était
+  // (ouvert si le joueur tapait, fermé sinon : l'indice se lit sur la carte, que le clavier cacherait)
+  if(M.input==="text" && !narrow.matches) $("answer").focus({preventScroll:true});
 }
 
 function skip(){

@@ -427,6 +427,24 @@ test("téléphone : le champ sous la carte, au-dessus d'Indice et des statistiqu
   expect(await targetIsOnTop(page)).toBe(true);
 });
 
+test("téléphone : Indice n'ouvre pas le clavier, et ne le ferme pas si le joueur tapait", { tag: "@phone" }, async ({ page }) => {
+  await phone(page, 390, 844);
+  await seed(page);
+  await open(page);
+  await page.click("#play");
+  await expect(page.locator("#fig")).toBeVisible();
+  const focused = () => page.evaluate(() => document.activeElement.id);
+  await page.click("#hint");
+  await expect(page.locator("#fig #fb")).toContainText("Indice :");
+  expect(await focused()).not.toBe("answer");                      // clavier fermé : il le reste
+  await page.focus("#answer");
+  await page.keyboard.type("Fra");
+  await page.click("#hint");
+  await expect(page.locator("#fig #fb")).toContainText("Indice :");
+  expect(await focused()).toBe("answer");                          // clavier ouvert : il le reste,
+  await expect(page.locator("#answer")).toHaveValue("Fra");        // avec ce qui était tapé
+});
+
 // Un point de l'écran où le pays d'id donné est au premier plan (le centre de son rectangle
 // peut tomber ailleurs, comme pour la France avec l'outre-mer). On préfère un point bien à
 // l'intérieur, entouré du même pays à 3 px : sur une côte, WebKit arrondit les coordonnées du clic
